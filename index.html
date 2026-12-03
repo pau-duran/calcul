@@ -51,6 +51,8 @@ main{--cs:clamp(220px,17vw,270px);--ct:clamp(360px,31vw,470px);display:grid;grid
 body.noside main{--cs:40px}body.noth main{--ct:40px}
 body.noside.noth main{grid-template-columns:40px minmax(0,980px) 40px;justify-content:center}
 body.thpage main{grid-template-columns:260px minmax(0,900px);justify-content:center}body.thpage #th{display:none}
+.okinds{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}.okinds button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 8px;font-size:14px}.okinds button[aria-pressed=true]{background:var(--mat);border-color:var(--mat);color:var(--onmat)}.okinds button:last-child{grid-column:span 2}
+.ofl{display:block;font-size:13.5px;color:var(--mute);margin:10px 0 4px}math-field.of{display:block;width:100%;font-size:19px;min-height:44px}.oside{margin-top:6px}.oside button{font-size:12.5px;padding:5px 8px}
 .hbtns{display:flex;gap:8px;align-items:center}.tg{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 12px;font-size:14px;color:var(--mute)}.tg[aria-pressed=true]{border-color:var(--mat);color:var(--mat)}
 .scr{margin:0 22px 16px;border:1px dashed var(--line);border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--card) 60%,var(--bg))}.scrh{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}.scrh small{color:var(--mute);font-size:12.5px}.scrh .sp{flex:1}.scrh button{border:0;background:none;color:var(--mat);font-size:13.5px;text-decoration:underline;padding:0 2px}
 math-field.sl{display:block;width:100%;font-size:19px;min-height:42px;border-style:dashed;margin-top:6px}
@@ -193,6 +195,7 @@ footer.pg{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padd
 <script src="js/gen-cx.js"></script>
 <script src="js/gen-extra.js"></script>
 <script src="js/contour.js"></script>
+<script src="js/own.js"></script>
 <script src="js/theory.js"></script>
 <script src="js/fig.js"></script>
 <script src="js/ui.js"></script>

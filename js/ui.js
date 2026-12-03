@@ -3,11 +3,11 @@
 'use strict';
 const K = G.CORE, ML = G.MathLive;
 const $ = s => document.querySelector(s);
-const PAGES = { lim: 'Límits', der: 'Derivades', int: 'Integrals', cx: 'Integrals complexes', mix: 'Mix', ex: 'Examen', th: 'Teoria' };
+const PAGES = { lim: 'Límits', der: 'Derivades', int: 'Integrals', cx: 'Integrals complexes', mix: 'Mix', own: 'El meu exercici', ex: 'Examen', th: 'Teoria' };
 const MATH = ['lim', 'der', 'int', 'cx'];
 const LV = { 1: 'Fàcil', 2: 'Mitjà', 3: 'Difícil' };
 const ASK = { lim: 'Calcula el límit', der: 'Calcula la derivada', int: 'Calcula la integral', cx: 'Calcula la integral real fent servir variable complexa' };
-const HASH = { limits: 'lim', derivades: 'der', integrals: 'int', complexes: 'cx', mix: 'mix', examen: 'ex', teoria: 'th' };
+const HASH = { limits: 'lim', derivades: 'der', integrals: 'int', complexes: 'cx', mix: 'mix', propi: 'own', examen: 'ex', teoria: 'th' };
 const HASHOF = Object.fromEntries(Object.entries(HASH).map(([a, b]) => [b, a]));
 const types = p => G.TYPES.filter(t => t.page === p).sort((a, b) => (a.order || 0) - (b.order || 0));
 const typeById = id => G.TYPES.find(t => t.id === id);
@@ -55,28 +55,32 @@ function placeTip(g) { const t = g.querySelector('.tip'); if (!t) return; const 
   requestAnimationFrame(() => { const h = t.offsetHeight; if (r.bottom + 8 + h > innerHeight - 8) t.style.top = Math.max(8, r.top - h - 8) + 'px'; }); }
 
 /* ---------- estat ---------- */
-const st = { page: 'lim', sel: {}, lvl: {}, mix: ['lim', 'der', 'int'], mode: 'directe', stats: {}, tst: {}, side: true, th: true, kp: true, thSel: 'l-subst', scr: false, exam: { n: [4, 4, 2], pages: ['lim', 'der', 'int'], time: 0 }, ehist: [] };
+const st = { page: 'lim', sel: {}, lvl: {}, mix: ['lim', 'der', 'int'], mode: 'directe', stats: {}, tst: {}, side: true, th: true, kp: true, thSel: 'l-subst', scr: false, exam: { n: [4, 4, 2], pages: ['lim', 'der', 'int'], time: 0 }, ehist: [], own: { kind: 'der', f: '', a: '', b: '', side: 0 }, ohist: [] };
 for (const p of MATH) st.sel[p] = types(p).map(t => t.id);
 for (const p of Object.keys(PAGES)) { st.lvl[p] = 1; st.stats[p] = { ok: 0, help: 0, streak: 0 }; }
 try {
   const s = JSON.parse(localStorage.getItem('calc2') || '{}');
-  for (const k of ['page', 'mode', 'mix', 'side', 'th', 'kp', 'thSel', 'tst', 'scr', 'exam', 'ehist']) if (s[k] !== undefined) st[k] = s[k];
+  for (const k of ['page', 'mode', 'mix', 'side', 'th', 'kp', 'thSel', 'tst', 'scr', 'exam', 'ehist', 'own', 'ohist']) if (s[k] !== undefined) st[k] = s[k];
   if (s.lvl) Object.assign(st.lvl, s.lvl); if (s.stats) Object.assign(st.stats, s.stats);
   if (s.sel) for (const p in s.sel) st.sel[p] = s.sel[p].filter(id => typeById(id));
   if (!typeById(st.thSel)) st.thSel = 'l-subst';
 } catch (e) {}
-const save = () => { try { localStorage.setItem('calc2', JSON.stringify({ page: st.page, mode: st.mode, mix: st.mix, lvl: st.lvl, stats: st.stats, sel: st.sel, side: st.side, th: st.th, kp: st.kp, thSel: st.thSel, tst: st.tst, scr: st.scr, exam: st.exam, ehist: st.ehist })); } catch (e) {} };
+const save = () => { try { localStorage.setItem('calc2', JSON.stringify({ page: st.page, mode: st.mode, mix: st.mix, lvl: st.lvl, stats: st.stats, sel: st.sel, side: st.side, th: st.th, kp: st.kp, thSel: st.thSel, tst: st.tst, scr: st.scr, exam: st.exam, ehist: st.ehist, own: st.own, ohist: st.ohist })); } catch (e) {} };
 const cur = {};
 
 /* ---------- generació ---------- */
 function makeEx(T, lvl) {
   let ex; for (let i = 0; i < 5 && !ex; i++) { try { ex = T.make(lvl); } catch (e) { console.error(e); } }
   ex.type = T; ex.lvl = lvl; ex.page = T.page;
+  return prepEx(ex);
+}
+function prepEx(ex) {
   ex.steps = ex.steps.map(s => ({ ...s, a: s.a.t === 'choice' ? perm(s.a) : s.a }));
   ex.run = { i: 0, hint: {}, rev: {}, done: false, helped: false, conf: false, tries: 0 };
   return ex;
 }
 function newEx(page) {
+  if (page === 'own') return;
   const pool = page === 'mix' ? G.TYPES.filter(t => st.mix.includes(t.page) && st.sel[t.page].includes(t.id)) : types(page).filter(t => st.sel[page].includes(t.id));
   cur[page] = pool.length ? makeEx(K.pick(pool), st.lvl[page]) : null;
 }
@@ -98,6 +102,7 @@ function go(page) {
   if (page === 'ex') { $('#th').innerHTML = ''; renderExamAll(); return; }
   if (!cur[page]) newEx(page);
   renderEx(); renderTheory();
+  if (page === 'own' && !cur.own) setTimeout(() => { const f = document.getElementById('of-f'); if (f) f.focus(); }, 60);
 }
 const refresh = () => { renderEx(); renderTheory(); };
 
@@ -108,6 +113,7 @@ function renderSide() {
   const p = st.page, S = st.stats[p];
   if (p === 'th') { renderTheoryIndex(); return; }
   if (p === 'ex') { renderExamSide(); return; }
+  if (p === 'own') { renderOwnSide(); return; }
   if (!st.side) { $('#side').innerHTML = railBtn('side', 'Tipus i nivell'); return; }
   let h = `<div class="phead"><h3>${p === 'mix' ? 'Què hi entra' : 'Tipus'}</h3><button class="fold" data-toggle="side" title="Amaga aquesta columna" aria-label="Amaga la columna de tipus">«</button></div>`;
   if (p === 'mix') {
@@ -182,13 +188,13 @@ const fireAnswer = () => answerCbs.forEach(f => f());
 /* ---------- panell de l'exercici ---------- */
 const finPrompt = ex => ex.fin || (ex.page === 'lim' ? 'Quant val el límit?' : ex.page === 'der' ? (ex.q.startsWith('f(x)') ? "Escriu $f'(x)$:" : 'Escriu la derivada:') : ex.ans.t === 'anti' ? 'Escriu una primitiva (la $+C$ és opcional):' : 'Quant val la integral?');
 const allSteps = ex => [...ex.steps, { p: finPrompt(ex), a: ex.ans, final: true }];
-const revealTex = a => a.t === 'choice' ? a.o[a.ok] : `$${a.r}$`;
+const revealTex = a => a.t === 'choice' ? a.o[a.ok] : a.r == null ? '<i>no es pot mostrar la primitiva simbòlicament; comprova-la derivant</i>' : `$${a.r}$`;
 const HELP = `<p class="helpx">Escriu amb el teclat de l'ordinador: <kbd>/</kbd> fracció, <kbd>^</kbd> exponent, <kbd>_</kbd> subíndex, <kbd>sqrt</kbd>, <kbd>pi</kbd>, <kbd>sin</kbd>, <kbd>ln</kbd>, <kbd>infty</kbd>… o fes servir els botons. <kbd>Enter</kbd> comprova · <kbd>Alt</kbd>+<kbd>N</kbd> nou exercici · <kbd>Alt</kbd>+<kbd>P</kbd> canvia de mode. Es treballa en radians i s'accepta qualsevol expressió equivalent.</p>`;
 let showHelp = false;
 function renderEx() {
   const ex = cur[st.page], P = $('#ex');
   answerCbs = [];
-  if (!ex) { P.innerHTML = `<div class="empty">Marca almenys un tipus d'exercici${st.side ? ' a l\'esquerra' : ' (obre la columna «Tipus»)'}.</div>`; return; }
+  if (!ex) { P.innerHTML = st.page === 'own' ? `<div class="empty"><b>Proposa el teu exercici</b><br>Tria a l'esquerra si és un límit, una derivada, una integral o una recta tangent, escriu la funció i prem «Crea l'exercici». El resoldràs igual que els aleatoris: resposta directa o pas a pas, amb la teoria al costat.</div>` : `<div class="empty">Marca almenys un tipus d'exercici${st.side ? ' a l\'esquerra' : ' (obre la columna «Tipus»)'}.</div>`; return; }
   const r = ex.run;
   let body = '';
   if (st.mode === 'directe') {
@@ -205,9 +211,9 @@ function renderEx() {
         <div class="tools">${(s.h || []).length > (r.hint[k] || 0) ? `<button data-act="hint" data-k="${k}">Pista (${(r.hint[k] || 0) + 1}/${s.h.length})</button>` : ''}<button data-act="reveal" data-k="${k}">${s.final ? (r.conf ? 'Segur? Mostra el resultat' : 'Mostra el resultat') : 'Mostra aquest pas'}</button></div></div>`;
     }).join('') + (r.done ? solBox(ex) : '');
   }
-  P.innerHTML = `<div class="card"><header><p class="meta">${PAGES[ex.page]} · ${md(ex.type.name)} · ${LV[ex.lvl]}</p><p class="ask">${md((ex.ask || ASK[ex.page]).replace(/:\s*$/, ''))}:</p><div class="stmt">${texHTML(ex.q, true)}</div>
+  P.innerHTML = `<div class="card"><header><p class="meta">${PAGES[ex.page]} · ${md(ex.type.name)}${ex.lvl ? ' · ' + LV[ex.lvl] : ''}</p><p class="ask">${md((ex.ask || ASK[ex.page]).replace(/:\s*$/, ''))}:</p><div class="stmt">${texHTML(ex.q, true)}</div>
     <div class="hrow"><div class="mode" role="group"><button data-mode="directe" aria-pressed="${st.mode === 'directe'}">Resposta directa</button><button data-mode="pas" aria-pressed="${st.mode === 'pas'}">Pas a pas</button></div>
-    <span class="hbtns">${scrBtn()}<button class="btn ${r.done ? '' : 'ghost'}" id="nou2">Nou exercici →</button></span></div></header>
+    <span class="hbtns">${scrBtn()}<button class="btn ${r.done ? '' : 'ghost'}" id="nou2">${ex.own ? 'Proposa\'n un altre' : 'Nou exercici →'}</button></span></div></header>
     <div class="body">${body}</div>${scratchHTML(ex)}<footer><button class="lnk" data-act="help">${showHelp ? 'Amaga l\'ajuda' : 'Com s\'escriu?'}</button>${showHelp ? HELP : ''}</footer></div>`;
   P.querySelectorAll('math-field').forEach(mf => {
     mf.mathVirtualKeyboardPolicy = 'manual';
@@ -227,7 +233,7 @@ function feedback(key, res) {
 }
 function finish(ex) {
   const r = ex.run; if (r.done) return; r.done = true;
-  const S = st.stats[st.page], T = st.tst[ex.type.id] || (st.tst[ex.type.id] = { ok: 0, n: 0 });
+  const S = st.stats[st.page], T = ex.own ? { ok: 0, n: 0 } : (st.tst[ex.type.id] || (st.tst[ex.type.id] = { ok: 0, n: 0 }));
   T.n++;
   if (r.helped) { S.help++; S.streak = 0; } else { S.ok++; S.streak++; T.ok++; }
   save(); renderSide();
@@ -255,7 +261,7 @@ $('#ex').addEventListener('click', e => {
   if (t.dataset.kp) { st.kp = !st.kp; save(); renderEx(); return; }
   if (t.dataset.scrt) { st.scr = !st.scr; save(); renderEx(); return; }
   if (t.dataset.mode) { st.mode = t.dataset.mode; save(); renderEx(); return; }
-  if (t.id === 'nou2') { newEx(st.page); refresh(); return; }
+  if (t.id === 'nou2') { if (st.page === 'own') { const f = document.getElementById('of-f'); if (!st.side) { st.side = true; save(); layout(); renderSide(); } setTimeout(() => { const g = document.getElementById('of-f'); if (g) g.focus(); }, 30); return; } newEx(st.page); refresh(); return; }
   if (t.classList.contains('opt')) {
     const box = t.closest('.opts'), k = box.dataset.k, i = +t.dataset.i, a = allSteps(ex)[+k.slice(1)].a;
     if (i === a.ok) { t.classList.add('yes'); feedback(k, { ok: true }); setTimeout(() => stepOk(ex, +k.slice(1)), 380); }
@@ -344,6 +350,62 @@ function redrawScratch(root, ex, focus) {
   const tmp = document.createElement('div'); tmp.innerHTML = scratchHTML(ex); sec.replaceWith(tmp.firstElementChild);
   wireScratch(root, ex); const f = root.querySelectorAll('math-field.sl')[focus]; if (f) setTimeout(() => f.focus(), 20);
 }
+
+/* ---------- el meu exercici ---------- */
+const OK = { lim: 'Límit', der: 'Derivada', prim: 'Primitiva', def: 'Integral definida', tan: 'Recta tangent' };
+const OEX = [
+  { kind: 'lim', f: '\\frac{\\sin(3x)}{x}', a: '0', label: 'lim sin(3x)/x, x→0' },
+  { kind: 'lim', f: '\\left(1+\\frac{2}{x}\\right)^{x}', a: '\\infty', label: 'lim (1+2/x)^x, x→∞' },
+  { kind: 'der', f: 'x^2e^{\\sin x}', label: 'derivada de x² e^{sin x}' },
+  { kind: 'prim', f: 'x\\cos x', label: '∫ x cos x dx' },
+  { kind: 'def', f: '\\frac{1}{x^2+1}', a: '-\\infty', b: '\\infty', label: '∫ 1/(x²+1) de −∞ a ∞' },
+  { kind: 'tan', f: '\\ln x', a: '1', label: 'tangent a ln x en x=1' }];
+const ofield = (id, label, ph) => `<label class="ofl" for="${id}">${label}</label><math-field id="${id}" class="mf of" default-mode="math" smart-fence math-virtual-keyboard-policy="manual" placeholder="${ph || ''}"></math-field>`;
+function renderOwnSide() {
+  const S = $('#side');
+  if (!st.side) { S.innerHTML = railBtn('side', 'Proposa un exercici'); return; }
+  const o = st.own, k = o.kind;
+  S.innerHTML = `<div class="phead"><h3>Proposa un exercici</h3><button class="fold" data-toggle="side" title="Amaga aquesta columna" aria-label="Amaga la columna">«</button></div>
+    <div class="okinds">${Object.entries(OK).map(([key, v]) => `<button data-ok="${key}" aria-pressed="${k === key}">${v}</button>`).join('')}</div>
+    ${ofield('of-f', k === 'prim' || k === 'def' ? 'Integrand $f(x)$' : '$f(x)=$')}
+    ${k === 'lim' ? ofield('of-a', '$x\\to$') + `<div class="seg sm oside">${[[0, 'Bilateral'], [1, 'Per la dreta'], [-1, 'Per l\'esquerra']].map(([v, l]) => `<button data-oside="${v}" aria-pressed="${o.side === v}">${l}</button>`).join('')}</div>` : ''}
+    ${k === 'def' ? ofield('of-a', 'Límit inferior $a$') + ofield('of-b', 'Límit superior $b$') : ''}
+    ${k === 'tan' ? ofield('of-a', 'Punt $x=a$') : ''}
+    <p class="note">Variable $x$. Pots escriure <kbd>pi</kbd>, <kbd>e</kbd>, <kbd>infty</kbd> (∞) i fer servir el teclat de botons de l'exercici.</p>
+    <button class="btn big" id="ocreate">Crea l'exercici</button><p class="fb no" id="ofb" aria-live="polite"></p>
+    <h3>Exemples</h3><div class="ix">${OEX.map((e, i) => `<button data-oex="${i}">${e.label}</button>`).join('')}</div>
+    ${st.ohist.length ? `<h3>Els teus últims exercicis</h3><div class="ix">${st.ohist.map((h, i) => `<button data-oh="${i}">${OK[h.kind]}: ${texHTML(h.f, false)}</button>`).join('')}</div>` : ''}`;
+  tx(S);
+  S.querySelectorAll('math-field.of').forEach(mf => {
+    const key = mf.id.slice(3); mf.mathVirtualKeyboardPolicy = 'manual'; mf.value = o[key] || '';
+    mf.addEventListener('input', () => { o[key] = mf.value; save(); });
+    mf.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); createOwn(); } }, { capture: true });
+  });
+}
+function createOwn() {
+  const o = st.own, fb = $('#ofb');
+  ['f', 'a', 'b'].forEach(k => { const mf = document.getElementById('of-' + k); if (mf) o[k] = mf.value; });
+  const ex = G.OWN.build(o.kind, { f: o.f, a: o.a, b: o.b, side: o.side });
+  if (!ex || ex.error) { if (fb) fb.innerHTML = md(ex ? ex.error : 'No he pogut crear l\'exercici.'); return; }
+  ex.page = 'own'; ex.own = true; ex.lvl = 0;
+  ex.ask = ex.ask || { lim: 'Calcula el límit', der: 'Calcula la derivada', prim: 'Calcula la integral', def: 'Calcula la integral', tan: '' }[o.kind];
+  ex.fin = ex.fin || { lim: 'Quant val el límit? (si cal, «no existeix», botó $\\nexists$)', der: "Escriu $f'(x)$:", def: 'Quant val la integral?' }[o.kind];
+  cur.own = prepEx(ex);
+  const h = { kind: o.kind, f: o.f, a: o.a, b: o.b, side: o.side };
+  st.ohist = [h, ...st.ohist.filter(x => JSON.stringify(x) !== JSON.stringify(h))].slice(0, 6); save();
+  renderOwnSide(); renderEx(); renderTheory();
+  setTimeout(() => { const f = document.querySelector('#ex .step.cur math-field, #ex .ans math-field'); if (f) f.focus(); }, 40);
+}
+$('#side').addEventListener('click', e => {
+  if (st.page !== 'own') return;
+  const b = e.target.closest('button'); if (!b) return; const o = st.own;
+  ['f', 'a', 'b'].forEach(k => { const mf = document.getElementById('of-' + k); if (mf) o[k] = mf.value; });
+  if (b.dataset.ok) { o.kind = b.dataset.ok; save(); renderOwnSide(); }
+  if (b.dataset.oside !== undefined) { o.side = +b.dataset.oside; save(); renderOwnSide(); }
+  if (b.id === 'ocreate') createOwn();
+  if (b.dataset.oex !== undefined) { const x = OEX[+b.dataset.oex]; Object.assign(o, { kind: x.kind, f: x.f, a: x.a || '', b: x.b || '', side: 0 }); save(); renderOwnSide(); createOwn(); }
+  if (b.dataset.oh !== undefined) { Object.assign(o, st.ohist[+b.dataset.oh]); save(); renderOwnSide(); createOwn(); }
+});
 
 /* ---------- mode examen ---------- */
 const EXPRE = { 5: [2, 2, 1], 10: [4, 4, 2], 15: [5, 6, 4] };
@@ -440,7 +502,7 @@ $('#ex').addEventListener('change', e => {
 /* ---------- inici ---------- */
 document.addEventListener('keydown', e => {
   if (!e.altKey || st.page === 'th' || st.page === 'ex') return;
-  if (e.code === 'KeyN') { e.preventDefault(); newEx(st.page); refresh(); }
+  if (e.code === 'KeyN') { e.preventDefault(); if (st.page === 'own') { const f = document.getElementById('of-f'); if (f) f.focus(); return; } newEx(st.page); refresh(); }
   if (e.code === 'KeyP') { e.preventDefault(); st.mode = st.mode === 'pas' ? 'directe' : 'pas'; save(); renderEx(); }
 });
 addEventListener('hashchange', () => { const p = HASH[location.hash.slice(1)]; if (p && p !== st.page) go(p); });

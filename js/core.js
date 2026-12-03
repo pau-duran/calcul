@@ -274,12 +274,24 @@ function check(spec, tex) {
   if (spec.t === 'num') {
     let v; try { v = numVal(code.evaluate({})); } catch (e) { return { ok: false, err: /Undefined symbol/.test(e.message) ? 'Ha de ser un nombre, sense variables.' : "No puc calcular aquesta expressió." }; }
     if (!okVal(v) && !(typeof v === 'number' && !isFinite(v))) return { ok: false, err: 'Ha de ser un nombre.' };
-    if (close(v, spec.v)) return { ok: true };
+    if (close(v, spec.v, spec.tol || 1e-6)) return { ok: true };
     const neg = typeof spec.v === 'number' ? -spec.v : cx(-spec.v.re, -spec.v.im);
     if (close(v, neg)) return { ok: false, hint: SIGN };
     return { ok: false };
   }
   const raw = spec.dom || DEF;
+  if (spec.fd) { // primitiva sense fórmula de referència: es deriva numèricament la resposta
+    let n = 0;
+    for (const x of raw) {
+      const y = spec.fd(x); if (typeof y !== 'number' || !isFinite(y)) continue;
+      const ev = t => { try { return numVal(code.evaluate({ [spec.v]: t })); } catch (e) { return NaN; } };
+      const h = 1e-5 * Math.max(1, Math.abs(x)), d = (ev(x + h) - ev(x - h)) / (2 * h);
+      if (typeof d !== 'number' || !isFinite(d)) { try { code.evaluate({ [spec.v]: x }); } catch (e) { return { ok: false, err: /Undefined symbol/.test(e.message) ? `Fes servir només ${spec.v} com a variable.` : "No puc avaluar l'expressió." }; } return { ok: false }; }
+      if (Math.abs(d - y) > 1e-4 * Math.max(1, Math.abs(y))) return Math.abs(d + y) <= 1e-4 * Math.max(1, Math.abs(y)) ? { ok: false, hint: SIGN } : { ok: false };
+      n++;
+    }
+    return { ok: n > 0 };
+  }
   let n = 0, d0 = null, bad = false, sg = 0, rat = [];
   for (const q of raw) {
     const sc = typeof q === 'number' ? { [spec.v]: q } : q;
