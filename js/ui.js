@@ -1,88 +1,148 @@
-/* ui.js — pàgines, selecció de tipus i nivell, editor MathLive, pas a pas, estadístiques */
+/* ui.js — pàgines, selecció de tipus i nivell, editor MathLive, pas a pas, teoria i estadístiques */
 (function (G) {
 'use strict';
 const K = G.CORE, ML = G.MathLive;
 const $ = s => document.querySelector(s);
-const PAGES = { lim: 'Límits', der: 'Derivades', int: 'Integrals', cx: 'Integrals complexes', mix: 'Mix' };
+const PAGES = { lim: 'Límits', der: 'Derivades', int: 'Integrals', cx: 'Integrals complexes', mix: 'Mix', ex: 'Examen', th: 'Teoria' };
+const MATH = ['lim', 'der', 'int', 'cx'];
 const LV = { 1: 'Fàcil', 2: 'Mitjà', 3: 'Difícil' };
 const ASK = { lim: 'Calcula el límit', der: 'Calcula la derivada', int: 'Calcula la integral', cx: 'Calcula la integral real fent servir variable complexa' };
+const HASH = { limits: 'lim', derivades: 'der', integrals: 'int', complexes: 'cx', mix: 'mix', examen: 'ex', teoria: 'th' };
+const HASHOF = Object.fromEntries(Object.entries(HASH).map(([a, b]) => [b, a]));
 const types = p => G.TYPES.filter(t => t.page === p).sort((a, b) => (a.order || 0) - (b.order || 0));
+const typeById = id => G.TYPES.find(t => t.id === id);
 
 /* ---------- render de matemàtiques ---------- */
-const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// parèntesis normals que envolten fraccions, arrels o integrals → \left( \right), perquè s'adaptin a l'alçada
+function autoLR(t) {
+  const st_ = [], mark = new Set();
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (c !== '(' && c !== ')') continue;
+    const before = t.slice(Math.max(0, i - 6), i);
+    if (/\\(left|right|bigl?|bigr?|Bigl?|Bigr?)$/.test(before)) continue;
+    if (c === '(') st_.push(i);
+    else if (st_.length) { const j = st_.pop(); if (/\\(frac|dfrac|int|sum|prod)|\\sqrt\{[^}]*\\frac/.test(t.slice(j + 1, i))) { mark.add(j); mark.add(i); } }
+  }
+  if (!mark.size) return t;
+  let o = '';
+  for (let i = 0; i < t.length; i++) o += mark.has(i) ? (t[i] === '(' ? '\\left(' : '\\right)') : t[i];
+  return o;
+}
 function texHTML(t, display) {
-  try { return ML.convertLatexToMarkup(t, { defaultMode: display ? 'math' : 'inline-math' }); } catch (e) { return `<code>${esc(t)}</code>`; }
+  try { return ML.convertLatexToMarkup(autoLR(t), { defaultMode: display ? 'math' : 'inline-math' }); } catch (e) { return `<code>${esc(t)}</code>`; }
+}
+function gloss(s) {
+  return s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, k, t) => {
+    const d = (G.GLOSS || {})[k.toLowerCase()];
+    return d ? `<span class="gl" tabindex="0">${t || k}<sup>?</sup><span class="tip" role="tooltip">${d}</span></span>` : (t || k);
+  });
 }
 function md(s) {
-  return String(s).replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => `<div class="dm">${texHTML(t, true)}</div>`).replace(/\$([^$]+?)\$/g, (_, t) => `<span class="im">${texHTML(t, false)}</span>`);
+  return gloss(String(s)).replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => `<div class="dm">${texHTML(t, true)}</div>`).replace(/\$([^$]+?)\$/g, (_, t) => `<span class="im">${texHTML(t, false)}</span>`);
 }
-function tx(root) { // converteix $…$ als nodes de text d'un element ja creat
+function tx(root) {
   root.querySelectorAll('.cap, label, p').forEach(n => { if (n.dataset.tx) return; n.dataset.tx = 1; if (/\$/.test(n.innerHTML)) n.innerHTML = md(n.innerHTML); });
 }
 
+// les definicions es col·loquen en posició fixa perquè no les talli cap columna amb desplaçament
+document.addEventListener('mouseover', e => { const g = e.target.closest && e.target.closest('.gl'); if (g) placeTip(g); });
+document.addEventListener('focusin', e => { const g = e.target.closest && e.target.closest('.gl'); if (g) placeTip(g); });
+function placeTip(g) { const t = g.querySelector('.tip'); if (!t) return; const r = g.getBoundingClientRect(); const w = Math.min(320, innerWidth - 24);
+  t.style.width = w + 'px'; t.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + 'px';
+  t.style.top = (r.bottom + 8) + 'px'; t.style.bottom = 'auto';
+  requestAnimationFrame(() => { const h = t.offsetHeight; if (r.bottom + 8 + h > innerHeight - 8) t.style.top = Math.max(8, r.top - h - 8) + 'px'; }); }
+
 /* ---------- estat ---------- */
-const st = { page: 'lim', sel: {}, lvl: {}, mix: ['lim', 'der', 'int'], mode: 'directe', stats: {} };
-for (const p of ['lim', 'der', 'int', 'cx']) { st.sel[p] = types(p).map(t => t.id); }
+const st = { page: 'lim', sel: {}, lvl: {}, mix: ['lim', 'der', 'int'], mode: 'directe', stats: {}, tst: {}, side: true, th: true, kp: true, thSel: 'l-subst', scr: false, exam: { n: [4, 4, 2], pages: ['lim', 'der', 'int'], time: 0 }, ehist: [] };
+for (const p of MATH) st.sel[p] = types(p).map(t => t.id);
 for (const p of Object.keys(PAGES)) { st.lvl[p] = 1; st.stats[p] = { ok: 0, help: 0, streak: 0 }; }
-try { const s = JSON.parse(localStorage.getItem('calc2') || '{}'); for (const k of ['page', 'mode', 'mix']) if (s[k]) st[k] = s[k]; if (s.lvl) Object.assign(st.lvl, s.lvl); if (s.stats) Object.assign(st.stats, s.stats);
-  if (s.sel) for (const p in s.sel) st.sel[p] = s.sel[p].filter(id => G.TYPES.some(t => t.id === id)); } catch (e) {}
-const save = () => { try { localStorage.setItem('calc2', JSON.stringify({ page: st.page, mode: st.mode, mix: st.mix, lvl: st.lvl, stats: st.stats, sel: st.sel })); } catch (e) {} };
-const cur = {}; // exercici actual per pàgina
+try {
+  const s = JSON.parse(localStorage.getItem('calc2') || '{}');
+  for (const k of ['page', 'mode', 'mix', 'side', 'th', 'kp', 'thSel', 'tst', 'scr', 'exam', 'ehist']) if (s[k] !== undefined) st[k] = s[k];
+  if (s.lvl) Object.assign(st.lvl, s.lvl); if (s.stats) Object.assign(st.stats, s.stats);
+  if (s.sel) for (const p in s.sel) st.sel[p] = s.sel[p].filter(id => typeById(id));
+  if (!typeById(st.thSel)) st.thSel = 'l-subst';
+} catch (e) {}
+const save = () => { try { localStorage.setItem('calc2', JSON.stringify({ page: st.page, mode: st.mode, mix: st.mix, lvl: st.lvl, stats: st.stats, sel: st.sel, side: st.side, th: st.th, kp: st.kp, thSel: st.thSel, tst: st.tst, scr: st.scr, exam: st.exam, ehist: st.ehist })); } catch (e) {} };
+const cur = {};
 
 /* ---------- generació ---------- */
-function newEx(page) {
-  let pool;
-  if (page === 'mix') pool = G.TYPES.filter(t => st.mix.includes(t.page) && st.sel[t.page].includes(t.id));
-  else pool = types(page).filter(t => st.sel[page].includes(t.id));
-  if (!pool.length) { cur[page] = null; return; }
-  const T = K.pick(pool), lvl = st.lvl[page];
+function makeEx(T, lvl) {
   let ex; for (let i = 0; i < 5 && !ex; i++) { try { ex = T.make(lvl); } catch (e) { console.error(e); } }
   ex.type = T; ex.lvl = lvl; ex.page = T.page;
   ex.steps = ex.steps.map(s => ({ ...s, a: s.a.t === 'choice' ? perm(s.a) : s.a }));
   ex.run = { i: 0, hint: {}, rev: {}, done: false, helped: false, conf: false, tries: 0 };
-  cur[page] = ex;
+  return ex;
+}
+function newEx(page) {
+  const pool = page === 'mix' ? G.TYPES.filter(t => st.mix.includes(t.page) && st.sel[t.page].includes(t.id)) : types(page).filter(t => st.sel[page].includes(t.id));
+  cur[page] = pool.length ? makeEx(K.pick(pool), st.lvl[page]) : null;
 }
 function perm(c) { const idx = K.shuffle(c.o.map((_, i) => i)); return { t: 'choice', o: idx.map(i => c.o[i]), w: idx.map(i => c.w[i] || ''), ok: idx.indexOf(c.ok) }; }
 
-/* ---------- capçalera i pàgines ---------- */
+/* ---------- pàgines ---------- */
 function renderTabs() {
-  $('#tabs').innerHTML = Object.entries(PAGES).map(([k, v]) => `<a href="#${k === 'cx' ? 'complexes' : k === 'lim' ? 'limits' : k === 'der' ? 'derivades' : k === 'int' ? 'integrals' : 'mix'}" data-p="${k}" ${st.page === k ? 'aria-current="page"' : ''}>${v}</a>`).join('');
+  $('#tabs').innerHTML = Object.entries(PAGES).map(([k, v]) => `<a href="#${HASHOF[k]}" data-p="${k}" class="${k === 'ex' ? 'tth' : ''}" ${st.page === k ? 'aria-current="page"' : ''}>${v}</a>`).join('');
 }
-const HASH = { limits: 'lim', derivades: 'der', integrals: 'int', complexes: 'cx', mix: 'mix' };
+function layout() {
+  const thp = st.page === 'th' || st.page === 'ex';
+  document.body.classList.toggle('thpage', thp);
+  document.body.classList.toggle('noside', !st.side && !thp);
+  document.body.classList.toggle('noth', !st.th && !thp);
+}
 function go(page) {
-  st.page = page; save(); renderTabs(); renderSide();
+  st.page = page; save(); renderTabs(); layout(); renderSide();
+  if (page === 'th') { renderTheoryPage(); $('#th').innerHTML = ''; return; }
+  if (page === 'ex') { $('#th').innerHTML = ''; renderExamAll(); return; }
   if (!cur[page]) newEx(page);
   renderEx(); renderTheory();
 }
+const refresh = () => { renderEx(); renderTheory(); };
 
 /* ---------- barra lateral ---------- */
+const tstat = id => { const s = st.tst[id]; return s && s.n ? `<span class="tst" title="Resolts sense ajuda / resolts en total">${s.ok}/${s.n}</span>` : ''; };
+const railBtn = (which, label) => `<button class="rail" data-toggle="${which}" title="Mostra: ${label}" aria-label="Mostra: ${label}"><span>${label}</span></button>`;
 function renderSide() {
   const p = st.page, S = st.stats[p];
-  let h = '';
+  if (p === 'th') { renderTheoryIndex(); return; }
+  if (p === 'ex') { renderExamSide(); return; }
+  if (!st.side) { $('#side').innerHTML = railBtn('side', 'Tipus i nivell'); return; }
+  let h = `<div class="phead"><h3>${p === 'mix' ? 'Què hi entra' : 'Tipus'}</h3><button class="fold" data-toggle="side" title="Amaga aquesta columna" aria-label="Amaga la columna de tipus">«</button></div>`;
   if (p === 'mix') {
-    h += `<h3>Què hi entra</h3><div class="ty">${['lim', 'der', 'int', 'cx'].map(k => `<label class="tyi"><input type="checkbox" data-mix="${k}" ${st.mix.includes(k) ? 'checked' : ''}><span><b>${PAGES[k]}</b><small>${st.sel[k].length} de ${types(k).length} tipus (els que tens marcats a la seva pàgina)</small></span></label>`).join('')}</div>`;
+    h += `<div class="ty">${MATH.map(k => `<label class="tyi"><input type="checkbox" data-mix="${k}" ${st.mix.includes(k) ? 'checked' : ''}><span><b>${PAGES[k]}</b><small>${st.sel[k].length} de ${types(k).length} tipus (els marcats a la seva pàgina)</small></span></label>`).join('')}</div>`;
   } else {
-    h += `<h3>Tipus <span class="all"><button data-all="1">tots</button> · <button data-all="0">cap</button></span></h3><div class="ty">${types(p).map((t, i) => `<label class="tyi"><input type="checkbox" data-ty="${t.id}" ${st.sel[p].includes(t.id) ? 'checked' : ''}><span><b>${p === 'cx' ? (i + 1) + '. ' : ''}${md(t.name)}</b><small>${md(t.desc)}</small></span></label>`).join('')}</div>`;
+    h += `<p class="all"><button data-all="1">Tots</button> · <button data-all="0">Cap</button></p><div class="ty">${types(p).map((t, i) => `<label class="tyi"><input type="checkbox" data-ty="${t.id}" ${st.sel[p].includes(t.id) ? 'checked' : ''}><span><b>${p === 'cx' ? (i + 1) + '. ' : ''}${md(t.name)} ${tstat(t.id)}</b><small>${md(t.desc.replace(/\.$/, ''))}</small></span></label>`).join('')}</div>`;
     if (p === 'cx') h += `<p class="note">Ordenats de menys a més difícil. El nivell canvia els paràmetres dins de cada tipus.</p>`;
   }
   h += `<h3>Dificultat</h3><div class="seg" role="group">${[1, 2, 3].map(l => `<button data-lvl="${l}" aria-pressed="${st.lvl[p] === l}">${LV[l]}</button>`).join('')}</div>
-    <button class="btn big" id="nou">Nou exercici <kbd>Alt+N</kbd></button>
     <div class="stats"><div><b>${S.ok}</b><span>sense ajuda</span></div><div><b>${S.help}</b><span>amb ajuda</span></div><div><b>${S.streak}</b><span>ratxa</span></div></div>
     <button class="lnk" id="reset">Posa a zero</button>`;
   $('#side').innerHTML = h;
 }
+function maybeRegen() { const ex = cur[st.page]; const ok = ex && (st.page === 'mix' ? st.mix.includes(ex.page) && st.sel[ex.page].includes(ex.type.id) : st.sel[st.page].includes(ex.type.id)); if (!ok) { newEx(st.page); refresh(); } }
 $('#side').addEventListener('change', e => {
   const p = st.page, t = e.target;
   if (t.dataset.ty) { const s = new Set(st.sel[p]); t.checked ? s.add(t.dataset.ty) : s.delete(t.dataset.ty); st.sel[p] = types(p).map(x => x.id).filter(id => s.has(id)); save(); renderSide(); maybeRegen(); }
-  if (t.dataset.mix) { const s = new Set(st.mix); t.checked ? s.add(t.dataset.mix) : s.delete(t.dataset.mix); st.mix = ['lim', 'der', 'int', 'cx'].filter(k => s.has(k)); save(); renderSide(); maybeRegen(); }
+  if (t.dataset.mix) { const s = new Set(st.mix); t.checked ? s.add(t.dataset.mix) : s.delete(t.dataset.mix); st.mix = MATH.filter(k => s.has(k)); save(); renderSide(); maybeRegen(); }
 });
-function maybeRegen() { const ex = cur[st.page]; const ok = ex && (st.page === 'mix' ? st.mix.includes(ex.page) && st.sel[ex.page].includes(ex.type.id) : st.sel[st.page].includes(ex.type.id)); if (!ok) { newEx(st.page); renderEx(); renderTheory(); } }
 $('#side').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const p = st.page;
   if (b.dataset.all !== undefined) { st.sel[p] = b.dataset.all === '1' ? types(p).map(t => t.id) : []; save(); renderSide(); maybeRegen(); }
-  if (b.dataset.lvl) { st.lvl[p] = +b.dataset.lvl; save(); renderSide(); newEx(p); renderEx(); renderTheory(); }
-  if (b.id === 'nou') { newEx(p); renderEx(); renderTheory(); }
-  if (b.id === 'reset') { st.stats[p] = { ok: 0, help: 0, streak: 0 }; save(); renderSide(); }
+  if (b.dataset.lvl) { st.lvl[p] = +b.dataset.lvl; save(); renderSide(); newEx(p); refresh(); }
+  if (b.id === 'reset') { st.stats[p] = { ok: 0, help: 0, streak: 0 }; (p === 'mix' ? G.TYPES : types(p)).forEach(t => delete st.tst[t.id]); save(); renderSide(); }
+  if (p === 'ex' && EXM && !EXM.done) {
+    if (b.dataset.eg !== undefined) { saveCur(); EXM.i = +b.dataset.eg; renderExamAll(); }
+    if (b.dataset.efin) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Segur? Lliura-ho'; return; } finishExam(); }
+    if (b.dataset.eabort) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Segur? Es perdran les respostes'; return; } clearInterval(timerId); EXM = null; renderExamAll(); }
+  }
+  if (b.dataset.thsel) { st.thSel = b.dataset.thsel; save(); renderTheoryIndex(); renderTheoryPage(); scrollTo({ top: 0, behavior: 'smooth' }); }
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-toggle]'); if (!b) return;
+  const w = b.dataset.toggle; st[w] = !st[w]; save(); layout();
+  if (w === 'side') renderSide(); else renderTheory();
 });
 
 /* ---------- teclat de botons ---------- */
@@ -93,19 +153,21 @@ const KEYS = [
 ];
 let keyHTML = null;
 function keypad() {
+  if (!st.kp) return '';
   if (!keyHTML) keyHTML = KEYS.map(r => `<div class="kr">${r.map(([l, c, t]) => `<button type="button" class="key" data-c="${esc(c)}" title="${t || l}" tabindex="-1">${texHTML(l.replace(/□/g, '\\square'), false)}</button>`).join('')}</div>`).join('');
   return `<div class="kp">${keyHTML}</div>`;
 }
 function answerBox(key, spec) {
   if (spec.t === 'choice') return `<div class="opts" data-k="${key}">${spec.o.map((o, i) => `<button class="opt" data-i="${i}">${md(o)}</button>`).join('')}</div><p class="fb" id="fb-${key}" aria-live="polite"></p>`;
-  return `<div class="ans" data-k="${key}"><div class="mfrow"><math-field id="mf-${key}" class="mf" default-mode="math" smart-fence math-virtual-keyboard-policy="manual"></math-field><button class="btn" data-check="${key}">Comprova</button></div>${keypad()}</div><p class="fb" id="fb-${key}" aria-live="polite"></p>`;
+  return `<div class="ans" data-k="${key}"><div class="mfrow"><math-field id="mf-${key}" class="mf" default-mode="math" smart-fence math-virtual-keyboard-policy="manual"></math-field><button class="kbt" data-kp="1" title="${st.kp ? 'Amaga' : 'Mostra'} el teclat de botons" aria-pressed="${st.kp}">⌨</button><button class="btn" data-check="${key}">Comprova</button></div>${keypad()}</div><p class="fb" id="fb-${key}" aria-live="polite"></p>`;
 }
-let activeMF = null;
-document.addEventListener('focusin', e => { if (e.target.tagName === 'MATH-FIELD') activeMF = e.target; });
+let lastMF = null;
+document.addEventListener('focusin', e => { const m = e.composedPath().find(n => n.tagName === 'MATH-FIELD'); if (m) lastMF = m; }, true);
+document.addEventListener('pointerdown', e => { const m = e.target.closest && e.target.closest('math-field'); if (m) lastMF = m; }, true);
 document.addEventListener('mousedown', e => { if (e.target.closest('.key')) e.preventDefault(); });
 document.addEventListener('click', e => {
   const k = e.target.closest('.key'); if (!k) return;
-  const mf = k.closest('.ans').querySelector('math-field'); if (!mf) return;
+  const mf = (lastMF && document.contains(lastMF)) ? lastMF : k.closest('.ans').querySelector('math-field'); if (!mf) return;
   const c = k.dataset.c;
   if (c === '@left') mf.executeCommand('moveToPreviousChar');
   else if (c === '@right') mf.executeCommand('moveToNextChar');
@@ -120,11 +182,13 @@ const fireAnswer = () => answerCbs.forEach(f => f());
 /* ---------- panell de l'exercici ---------- */
 const finPrompt = ex => ex.fin || (ex.page === 'lim' ? 'Quant val el límit?' : ex.page === 'der' ? (ex.q.startsWith('f(x)') ? "Escriu $f'(x)$:" : 'Escriu la derivada:') : ex.ans.t === 'anti' ? 'Escriu una primitiva (la $+C$ és opcional):' : 'Quant val la integral?');
 const allSteps = ex => [...ex.steps, { p: finPrompt(ex), a: ex.ans, final: true }];
-function revealTex(a) { return a.t === 'choice' ? a.o[a.ok] : `$${a.r}$`; }
+const revealTex = a => a.t === 'choice' ? a.o[a.ok] : `$${a.r}$`;
+const HELP = `<p class="helpx">Escriu amb el teclat de l'ordinador: <kbd>/</kbd> fracció, <kbd>^</kbd> exponent, <kbd>_</kbd> subíndex, <kbd>sqrt</kbd>, <kbd>pi</kbd>, <kbd>sin</kbd>, <kbd>ln</kbd>, <kbd>infty</kbd>… o fes servir els botons. <kbd>Enter</kbd> comprova · <kbd>Alt</kbd>+<kbd>N</kbd> nou exercici · <kbd>Alt</kbd>+<kbd>P</kbd> canvia de mode. Es treballa en radians i s'accepta qualsevol expressió equivalent.</p>`;
+let showHelp = false;
 function renderEx() {
   const ex = cur[st.page], P = $('#ex');
   answerCbs = [];
-  if (!ex) { P.innerHTML = `<div class="empty">Marca almenys un tipus d'exercici a l'esquerra.</div>`; return; }
+  if (!ex) { P.innerHTML = `<div class="empty">Marca almenys un tipus d'exercici${st.side ? ' a l\'esquerra' : ' (obre la columna «Tipus»)'}.</div>`; return; }
   const r = ex.run;
   let body = '';
   if (st.mode === 'directe') {
@@ -142,22 +206,30 @@ function renderEx() {
     }).join('') + (r.done ? solBox(ex) : '');
   }
   P.innerHTML = `<div class="card"><header><p class="meta">${PAGES[ex.page]} · ${md(ex.type.name)} · ${LV[ex.lvl]}</p><p class="ask">${md((ex.ask || ASK[ex.page]).replace(/:\s*$/, ''))}:</p><div class="stmt">${texHTML(ex.q, true)}</div>
-    <div class="mode" role="group"><button data-mode="directe" aria-pressed="${st.mode === 'directe'}">Resposta directa</button><button data-mode="pas" aria-pressed="${st.mode === 'pas'}">Pas a pas</button></div></header>
-    <div class="body">${body}</div><footer><button class="btn ${r.done ? '' : 'ghost'}" id="nou2">Nou exercici →</button><span class="help">Escriu amb el teclat de l'ordinador (<kbd>/</kbd> fracció, <kbd>^</kbd> exponent, <kbd>_</kbd> subíndex, <kbd>sqrt</kbd>, <kbd>pi</kbd>, <kbd>sin</kbd>, <kbd>ln</kbd>…) o amb els botons. <kbd>Enter</kbd> comprova.</span></footer></div>`;
+    <div class="hrow"><div class="mode" role="group"><button data-mode="directe" aria-pressed="${st.mode === 'directe'}">Resposta directa</button><button data-mode="pas" aria-pressed="${st.mode === 'pas'}">Pas a pas</button></div>
+    <span class="hbtns">${scrBtn()}<button class="btn ${r.done ? '' : 'ghost'}" id="nou2">Nou exercici →</button></span></div></header>
+    <div class="body">${body}</div>${scratchHTML(ex)}<footer><button class="lnk" data-act="help">${showHelp ? 'Amaga l\'ajuda' : 'Com s\'escriu?'}</button>${showHelp ? HELP : ''}</footer></div>`;
   P.querySelectorAll('math-field').forEach(mf => {
     mf.mathVirtualKeyboardPolicy = 'manual';
     mf.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); submit(mf.id.slice(3)); } }, { capture: true });
     mf.addEventListener('input', fireAnswer);
   });
+  wireScratch(P, ex);
   const f = P.querySelector('.step.cur math-field, .ans math-field');
-  if (f && document.activeElement && P.contains(document.activeElement) || f && st.focusNext) { setTimeout(() => f.focus(), 30); st.focusNext = false; }
+  if (f && (st.focusNext || (document.activeElement && P.contains(document.activeElement)))) setTimeout(() => f.focus(), 30);
+  st.focusNext = false;
 }
 function solBox(ex) { return `<div class="sol"><h3>${ex.run.helped ? 'Resolució' : 'Correcte! Resolució'}</h3>${md(ex.sol)}</div>`; }
-function feedback(key, res, okMsg) { const fb = document.getElementById('fb-' + key); if (!fb) return; fb.className = 'fb ' + (res.ok ? 'ok' : 'no'); fb.innerHTML = md(res.ok ? (okMsg || 'Correcte!') : (res.err || 'No és correcte. Torna-ho a provar o demana una pista.')); }
+function feedback(key, res) {
+  const fb = document.getElementById('fb-' + key); if (!fb) return;
+  fb.className = 'fb ' + (res.ok ? 'ok' : res.hint ? 'almost' : 'no');
+  fb.innerHTML = md(res.ok ? 'Correcte!' : (res.err || res.hint || 'No és correcte. Torna-ho a provar o demana una pista.'));
+}
 function finish(ex) {
   const r = ex.run; if (r.done) return; r.done = true;
-  const S = st.stats[st.page];
-  if (r.helped) { S.help++; S.streak = 0; } else { S.ok++; S.streak++; }
+  const S = st.stats[st.page], T = st.tst[ex.type.id] || (st.tst[ex.type.id] = { ok: 0, n: 0 });
+  T.n++;
+  if (r.helped) { S.help++; S.streak = 0; } else { S.ok++; S.streak++; T.ok++; }
   save(); renderSide();
 }
 function submit(key) {
@@ -167,8 +239,8 @@ function submit(key) {
   if (key === 'd') {
     const res = K.check(ex.ans, val); ex.run.tries++;
     feedback('d', res);
-    if (res.ok) { finish(ex); st.focusNext = false; setTimeout(renderEx, 350); }
-    else if (!res.err && ex.run.tries >= 2) { const fb = $('#fb-d'); fb.innerHTML += ' Si et costa, prova el mode <b>pas a pas</b>.'; }
+    if (res.ok) { finish(ex); setTimeout(renderEx, 350); }
+    else if (!res.err && ex.run.tries >= 2) $('#fb-d').innerHTML += ' Si et costa, prova el mode <b>pas a pas</b>.';
     return;
   }
   const n = +key.slice(1), s = allSteps(ex)[n], res = K.check(s.a, val);
@@ -177,10 +249,13 @@ function submit(key) {
 }
 function stepOk(ex, n) { const r = ex.run; r.i = n + 1; r.conf = false; if (r.i >= allSteps(ex).length) finish(ex); st.focusNext = true; renderEx(); }
 $('#ex').addEventListener('click', e => {
+  if (st.page === 'th') return;
   const ex = cur[st.page]; const t = e.target.closest('button'); if (!t || !ex) return;
   if (t.dataset.check) { submit(t.dataset.check); return; }
+  if (t.dataset.kp) { st.kp = !st.kp; save(); renderEx(); return; }
+  if (t.dataset.scrt) { st.scr = !st.scr; save(); renderEx(); return; }
   if (t.dataset.mode) { st.mode = t.dataset.mode; save(); renderEx(); return; }
-  if (t.id === 'nou2') { newEx(st.page); renderEx(); renderTheory(); return; }
+  if (t.id === 'nou2') { newEx(st.page); refresh(); return; }
   if (t.classList.contains('opt')) {
     const box = t.closest('.opts'), k = box.dataset.k, i = +t.dataset.i, a = allSteps(ex)[+k.slice(1)].a;
     if (i === a.ok) { t.classList.add('yes'); feedback(k, { ok: true }); setTimeout(() => stepOk(ex, +k.slice(1)), 380); }
@@ -188,33 +263,186 @@ $('#ex').addEventListener('click', e => {
     return;
   }
   const act = t.dataset.act, r = ex.run;
+  if (act === 'help') { showHelp = !showHelp; renderEx(); }
   if (act === 'topas') { st.mode = 'pas'; save(); renderEx(); }
   if (act === 'sol') { r.helped = true; finish(ex); renderEx(); }
   if (act === 'hint') { const k = +t.dataset.k; r.hint[k] = (r.hint[k] || 0) + 1; renderEx(); }
   if (act === 'reveal') { const k = +t.dataset.k, S = allSteps(ex); if (S[k].final && !r.conf) { r.conf = true; renderEx(); return; } r.rev[k] = true; r.helped = true; stepOk(ex, k); }
 });
 
-/* ---------- columna de teoria ---------- */
-let demI = 1;
-function renderTheory() {
-  const ex = cur[st.page], B = $('#th');
-  if (!ex) { B.innerHTML = ''; return; }
-  const th = G.THEORY[ex.type.id] || { idea: '', dem: [] };
-  demI = 1;
-  B.innerHTML = `<h2>Teoria: ${md(ex.type.name)}</h2><div class="idea">${md(th.idea)}</div><div id="figbox"></div>
-    ${th.dem.length ? `<section class="dem"><h3>Demostració pas a pas</h3><ol id="demol"></ol><div class="tools"><button id="demn">Següent pas</button><button id="dema">Mostra-ho tot</button><button id="demr">Torna a començar</button></div></section>` : ''}`;
-  drawDem(th);
-  G.FIG.render($('#figbox'), ex.viz, { answer: () => { const mf = $('#mf-d'); return mf ? mf.value : ''; }, onAnswer: f => answerCbs.push(f) });
-  B.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'demn') demI = Math.min(th.dem.length, demI + 1); if (b.id === 'dema') demI = th.dem.length; if (b.id === 'demr') demI = 1; if (/^dem/.test(b.id)) drawDem(th); };
+/* ---------- teoria (columna i pàgina) ---------- */
+function theoryBlock(box, T, viz, ctx) {
+  const th = G.THEORY[T.id] || { idea: '', dem: [] };
+  let demI = 1;
+  box.insertAdjacentHTML('beforeend', `<div class="idea">${md(th.idea)}</div><div class="figbox"></div>
+    ${th.dem.length ? `<section class="dem"><h3>Demostració pas a pas</h3><ol></ol><div class="tools"><button data-d="n">Següent pas</button><button data-d="a">Mostra-ho tot</button><button data-d="r">Torna a començar</button></div></section>` : ''}`);
+  const ol = box.querySelector('.dem ol');
+  const draw = () => { if (!ol) return; ol.innerHTML = th.dem.slice(0, demI).map((d, i) => `<li class="${i === demI - 1 ? 'new' : ''}">${md(d)}</li>`).join(''); box.querySelector('[data-d=n]').disabled = demI >= th.dem.length; };
+  draw();
+  box.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { const d = b.dataset.d; demI = d === 'n' ? Math.min(th.dem.length, demI + 1) : d === 'a' ? th.dem.length : 1; draw(); }));
+  G.FIG.render(box.querySelector('.figbox'), viz, ctx);
 }
-function drawDem(th) {
-  const ol = $('#demol'); if (!ol) return;
-  ol.innerHTML = th.dem.slice(0, demI).map((d, i) => `<li class="${i === demI - 1 ? 'new' : ''}">${md(d)}</li>`).join('');
-  const n = $('#demn'); if (n) n.disabled = demI >= th.dem.length;
+function renderTheory() {
+  const B = $('#th');
+  if (st.page === 'th') { B.innerHTML = ''; return; }
+  if (!st.th) { B.innerHTML = railBtn('th', 'Teoria'); return; }
+  const ex = cur[st.page];
+  if (!ex) { B.innerHTML = `<div class="phead"><h2>Teoria</h2><button class="fold" data-toggle="th" aria-label="Amaga la teoria">»</button></div>`; return; }
+  B.innerHTML = `<div class="phead"><h2>${md(ex.type.name)}</h2><button class="fold" data-toggle="th" title="Amaga aquesta columna" aria-label="Amaga la teoria">»</button></div>`;
+  theoryBlock(B, ex.type, ex.viz, { answer: () => { const mf = $('#mf-d'); return mf ? mf.value : ''; }, onAnswer: f => answerCbs.push(f) });
+  B.insertAdjacentHTML('beforeend', `<p class="more"><a href="#teoria" data-goth="${ex.type.id}">Obre-ho a la pàgina de teoria →</a></p>`);
+}
+document.addEventListener('click', e => { const a = e.target.closest('[data-goth]'); if (!a) return; e.preventDefault(); st.thSel = a.dataset.goth; thEx = null; save(); history.replaceState(null, '', '#teoria'); go('th'); });
+function renderTheoryIndex() {
+  $('#side').innerHTML = `<div class="phead"><h3>Índex de teoria</h3></div>` + MATH.map(p => `<h4 class="ixh">${PAGES[p]}</h4><div class="ix">${types(p).map((t, i) => `<button data-thsel="${t.id}" aria-current="${st.thSel === t.id}">${p === 'cx' ? (i + 1) + '. ' : ''}${md(t.name)} ${tstat(t.id)}</button>`).join('')}</div>`).join('');
+}
+let thEx = null;
+function renderTheoryPage() {
+  const T = typeById(st.thSel), P = $('#ex');
+  if (!thEx || thEx.type !== T) thEx = makeEx(T, 1);
+  const list = types(T.page), i = list.indexOf(T), prev = list[i - 1], next = list[i + 1];
+  P.innerHTML = `<article class="tpage"><p class="meta">${PAGES[T.page]}${T.page === 'cx' ? ` · tipus ${i + 1} de ${list.length}` : ''}</p><h2>${md(T.name)}</h2><p class="lead">${md(T.desc)}</p><div class="tbody"></div>
+    <section class="exmp"><div class="phead"><h3>Exemple resolt</h3><div class="seg sm" role="group">${[1, 2, 3].map(l => `<button data-exl="${l}" aria-pressed="${thEx.lvl === l}">${LV[l]}</button>`).join('')}</div></div>
+      <div class="stmt">${texHTML(thEx.q, true)}</div><ol class="wsteps">${thEx.steps.map(s => `<li>${md(s.p)} <span class="got">→ ${md(revealTex(s.a))}</span></li>`).join('')}</ol><div class="sol">${md(thEx.sol)}</div>
+      <div class="tools"><button data-exnew="1">Un altre exemple</button><button data-prac="${T.id}">Practica aquest tipus →</button></div></section>
+    <nav class="pn">${prev ? `<button data-thsel2="${prev.id}">← ${md(prev.name)}</button>` : '<span></span>'}${next ? `<button data-thsel2="${next.id}">${md(next.name)} →</button>` : '<span></span>'}</nav></article>`;
+  theoryBlock(P.querySelector('.tbody'), T, thEx.viz, { answer: () => '', onAnswer: () => {}, noAnswer: true });
+}
+$('#ex').addEventListener('click', e => {
+  if (st.page !== 'th') return;
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.exl) { thEx = makeEx(typeById(st.thSel), +b.dataset.exl); renderTheoryPage(); }
+  if (b.dataset.exnew) { thEx = makeEx(typeById(st.thSel), thEx.lvl); renderTheoryPage(); }
+  if (b.dataset.thsel2) { st.thSel = b.dataset.thsel2; save(); renderTheoryIndex(); renderTheoryPage(); scrollTo({ top: 0, behavior: 'smooth' }); }
+  if (b.dataset.prac) {
+    const T = typeById(b.dataset.prac);
+    if (!st.sel[T.page].includes(T.id)) st.sel[T.page] = types(T.page).map(t => t.id).filter(id => id === T.id || st.sel[T.page].includes(id));
+    cur[T.page] = makeEx(T, st.lvl[T.page]); history.replaceState(null, '', '#' + HASHOF[T.page]); go(T.page);
+  }
+});
+
+/* ---------- esborrany ---------- */
+const scrBtn = () => `<button class="tg" data-scrt="1" aria-pressed="${st.scr}" title="Obre o tanca l'esborrany">✎ Esborrany</button>`;
+function scratchHTML(ex) {
+  if (!st.scr) return '';
+  const L = ex.scratch || (ex.scratch = ['']);
+  return `<section class="scr"><div class="scrh"><b>Esborrany</b><small>no es corregeix · <kbd>Enter</kbd> línia nova</small><span class="sp"></span><button data-scr="add">+ línia</button><button data-scr="clr">Neteja</button></div>${L.map((_, i) => `<math-field class="mf sl" data-sl="${i}" default-mode="math" smart-fence math-virtual-keyboard-policy="manual"></math-field>`).join('')}</section>`;
+}
+function wireScratch(root, ex) {
+  root.querySelectorAll('math-field.sl').forEach(mf => {
+    const i = +mf.dataset.sl; mf.mathVirtualKeyboardPolicy = 'manual'; mf.value = ex.scratch[i] || '';
+    mf.addEventListener('input', () => { ex.scratch[i] = mf.value; });
+    mf.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); ex.scratch.splice(i + 1, 0, ''); redrawScratch(root, ex, i + 1); }
+      if (e.key === 'Backspace' && !mf.value && ex.scratch.length > 1) { e.preventDefault(); ex.scratch.splice(i, 1); redrawScratch(root, ex, Math.max(0, i - 1)); }
+    }, { capture: true });
+  });
+  root.querySelectorAll('[data-scr]').forEach(b => b.onclick = () => { if (b.dataset.scr === 'add') { ex.scratch.push(''); redrawScratch(root, ex, ex.scratch.length - 1); } else { ex.scratch = ['']; redrawScratch(root, ex, 0); } });
+}
+function redrawScratch(root, ex, focus) {
+  const sec = root.querySelector('.scr'); if (!sec) return;
+  const tmp = document.createElement('div'); tmp.innerHTML = scratchHTML(ex); sec.replaceWith(tmp.firstElementChild);
+  wireScratch(root, ex); const f = root.querySelectorAll('math-field.sl')[focus]; if (f) setTimeout(() => f.focus(), 20);
 }
 
+/* ---------- mode examen ---------- */
+const EXPRE = { 5: [2, 2, 1], 10: [4, 4, 2], 15: [5, 6, 4] };
+let EXM = null, timerId = 0;
+const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const nota = (ok, n) => String(Math.round(ok / n * 100) / 10).replace('.', ',');
+const examPool = () => G.TYPES.filter(t => st.exam.pages.includes(t.page) && st.sel[t.page].includes(t.id));
+function startExam() {
+  const pool = examPool(); if (!pool.length) return;
+  const items = [];
+  [1, 2, 3].forEach((l, k) => { for (let i = 0; i < st.exam.n[k]; i++) items.push({ ex: makeEx(K.pick(pool), l), tex: '' }); });
+  if (!items.length) return;
+  items.forEach(it => { it.ex.scratch = ['']; });
+  EXM = { items, i: 0, t0: Date.now(), limit: st.exam.time * 60, done: false };
+  renderExamAll(); clearInterval(timerId); timerId = setInterval(tick, 1000);
+}
+function tick() {
+  if (!EXM || EXM.done) { clearInterval(timerId); return; }
+  const el = Math.floor((Date.now() - EXM.t0) / 1000), t = document.getElementById('etime');
+  if (EXM.limit) { const r = EXM.limit - el; if (r <= 0) { finishExam(); return; } if (t) { t.textContent = mmss(r); t.classList.toggle('low', r < 60); } }
+  else if (t) t.textContent = mmss(el);
+}
+function saveCur() { if (!EXM || EXM.done) return; const mf = document.getElementById('mf-e'); if (mf) EXM.items[EXM.i].tex = mf.getValue('latex-expanded') || mf.value; }
+function finishExam() {
+  saveCur(); EXM.done = true; clearInterval(timerId); EXM.el = Math.floor((Date.now() - EXM.t0) / 1000);
+  EXM.items.forEach(it => { it.ok = it.tex.trim() ? K.check(it.ex.ans, it.tex).ok : false; });
+  const ok = EXM.items.filter(i => i.ok).length;
+  st.ehist = [{ d: new Date().toLocaleDateString('ca'), ok, n: EXM.items.length }, ...(st.ehist || [])].slice(0, 8); save();
+  if (st.page === 'ex') renderExamAll();
+}
+function renderExamAll() { if (st.page !== 'ex') return; renderExamSide(); renderExam(); }
+function renderExamSide() {
+  const S = $('#side');
+  if (EXM && !EXM.done) {
+    const nA = EXM.items.filter(i => i.tex.trim()).length;
+    S.innerHTML = `<div class="phead"><h3>Examen en curs</h3></div><p class="etime"><span>${EXM.limit ? 'Temps restant' : 'Temps'}</span><b id="etime">${mmss(EXM.limit || 0)}</b></p>
+      <div class="enav">${EXM.items.map((it, k) => `<button data-eg="${k}" class="${it.tex.trim() ? 'done' : ''}" aria-current="${k === EXM.i}" title="${LV[it.ex.lvl]}">${k + 1}</button>`).join('')}</div>
+      <p class="note" id="ecount">${nA} de ${EXM.items.length} contestades</p><button class="btn big" data-efin="1">Lliura l'examen</button><p><button class="lnk" data-eabort="1">Abandona l'examen</button></p>`;
+    tick(); return;
+  }
+  S.innerHTML = `<div class="phead"><h3>Exàmens fets</h3></div>` + ((st.ehist || []).length ? `<ol class="ehist">${st.ehist.map(h => `<li><b>${nota(h.ok, h.n)}</b><span>${h.ok}/${h.n} · ${h.d}</span></li>`).join('')}</ol>` : `<p class="note">Encara no n'has fet cap.</p>`);
+}
+function renderExam() {
+  const P = $('#ex'); answerCbs = [];
+  if (!EXM) {
+    const n = st.exam.n, tot = n[0] + n[1] + n[2], pool = examPool();
+    P.innerHTML = `<article class="card esetup"><header><h2>Mode examen</h2><p class="meta">Sense pistes ni solucions. Pots anar endavant i enrere i canviar respostes; la correcció arriba quan lliures.</p></header><div class="body">
+      <h3>Quants exercicis?</h3><div class="seg sm">${[5, 10, 15].map(k => `<button data-epre="${k}" aria-pressed="${EXPRE[k].every((v, j) => v === n[j])}">${k}</button>`).join('')}</div>
+      <div class="elv">${[1, 2, 3].map((l, k) => `<div><span>${LV[l]}</span><div class="stp"><button data-estep="${k}" data-d="-1" aria-label="Un menys">−</button><b>${n[k]}</b><button data-estep="${k}" data-d="1" aria-label="Un més">+</button></div></div>`).join('')}<div class="tot"><span>Total</span><b>${tot}</b></div></div>
+      <h3>Temes</h3><div class="echk">${MATH.map(k => `<label class="chk"><input type="checkbox" data-epg="${k}" ${st.exam.pages.includes(k) ? 'checked' : ''}> ${PAGES[k]} <small>(${st.sel[k].length} tipus marcats)</small></label>`).join('')}</div>
+      <p class="note">Surten els tipus que tens marcats a la pàgina de cada tema.</p>
+      <h3>Temps</h3><div class="seg sm">${[0, 10, 20, 30, 45, 60].map(m => `<button data-etime="${m}" aria-pressed="${st.exam.time === m}">${m ? m + ' min' : 'Sense límit'}</button>`).join('')}</div>
+      <div class="estart"><button class="btn big" data-estart="1" ${tot && pool.length ? '' : 'disabled'}>Comença l'examen (${tot} exercicis)</button></div></div></article>`;
+    return;
+  }
+  if (EXM.done) {
+    const ok = EXM.items.filter(i => i.ok).length, n = EXM.items.length;
+    const byL = [1, 2, 3].map(l => { const a = EXM.items.filter(i => i.ex.lvl === l); return a.length ? `${LV[l]} ${a.filter(i => i.ok).length}/${a.length}` : ''; }).filter(Boolean).join(' · ');
+    P.innerHTML = `<article class="card eres"><header><p class="meta">Resultat de l'examen</p><div class="score"><b>${nota(ok, n)}</b><span>${ok} de ${n} correctes<br>${byL}<br>Temps: ${mmss(EXM.el)}</span></div></header><div class="body">
+      <p class="note">Clica cada exercici per veure la teva resposta, la correcta i la resolució.</p>
+      <ol class="elist">${EXM.items.map(it => `<li class="${it.ok ? 'ok' : 'no'}"><details><summary><span class="mk">${it.ok ? '✓' : '✗'}</span><span class="eq">${texHTML(it.ex.q, false)}</span><small>${md(it.ex.type.name)} · ${LV[it.ex.lvl]}</small></summary>
+        <div class="ed"><p>La teva resposta: ${it.tex.trim() ? texHTML(it.tex, false) : '<i>en blanc</i>'}</p><p>Resposta correcta: ${md(revealTex(it.ex.ans))}</p><div class="sol">${md(it.ex.sol)}</div></div></details></li>`).join('')}</ol>
+      <div class="tools"><button data-eagain="1">Un altre examen igual</button><button data-enew="1">Canvia la configuració</button></div></div></article>`;
+    return;
+  }
+  const it = EXM.items[EXM.i], ex = it.ex, last = EXM.i === EXM.items.length - 1;
+  P.innerHTML = `<div class="card"><header><p class="meta">Exercici ${EXM.i + 1} de ${EXM.items.length} · ${PAGES[ex.page]} · ${LV[ex.lvl]}</p><p class="ask">${md((ex.ask || ASK[ex.page]).replace(/:\s*$/, ''))}:</p><div class="stmt">${texHTML(ex.q, true)}</div><div class="hrow"><span></span>${scrBtn()}</div></header>
+    <div class="body"><p class="pr">${md(finPrompt(ex))}</p><div class="ans"><div class="mfrow"><math-field id="mf-e" class="mf" default-mode="math" smart-fence math-virtual-keyboard-policy="manual"></math-field><button class="kbt" data-kp="1" aria-pressed="${st.kp}" title="${st.kp ? 'Amaga' : 'Mostra'} el teclat de botons">⌨</button></div>${keypad()}</div></div>${scratchHTML(ex)}
+    <footer class="enavf"><button class="btn ghost" data-emove="-1" ${EXM.i ? '' : 'disabled'}>← Anterior</button><button class="btn" data-emove="1">${last ? 'Desa la resposta' : 'Desa i següent →'}</button></footer></div>`;
+  const mf = document.getElementById('mf-e'); mf.mathVirtualKeyboardPolicy = 'manual'; mf.value = it.tex;
+  mf.addEventListener('input', () => { it.tex = mf.getValue('latex-expanded') || mf.value; const b = document.querySelector(`[data-eg="${EXM.i}"]`); if (b) b.classList.toggle('done', !!it.tex.trim()); const c = document.getElementById('ecount'); if (c) c.textContent = `${EXM.items.filter(i => i.tex.trim()).length} de ${EXM.items.length} contestades`; });
+  mf.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); moveExam(1); } }, { capture: true });
+  wireScratch(P, ex); setTimeout(() => mf.focus(), 30);
+}
+function moveExam(d) { saveCur(); const j = EXM.i + d; if (j >= 0 && j < EXM.items.length) EXM.i = j; renderExamAll(); }
+$('#ex').addEventListener('click', e => {
+  if (st.page !== 'ex') return;
+  const b = e.target.closest('button'); if (!b || b.classList.contains('key')) return; const D = b.dataset;
+  if (D.epre) { st.exam.n = EXPRE[D.epre].slice(); save(); renderExam(); }
+  if (D.estep !== undefined) { const k = +D.estep; st.exam.n[k] = Math.max(0, Math.min(20, st.exam.n[k] + +D.d)); save(); renderExam(); }
+  if (D.etime !== undefined) { st.exam.time = +D.etime; save(); renderExam(); }
+  if (D.estart) startExam();
+  if (D.emove) moveExam(+D.emove);
+  if (D.kp) { saveCur(); st.kp = !st.kp; save(); renderExam(); }
+  if (D.scrt) { saveCur(); st.scr = !st.scr; save(); renderExam(); }
+  if (D.eagain) { EXM = null; startExam(); }
+  if (D.enew) { EXM = null; renderExamAll(); }
+});
+$('#ex').addEventListener('change', e => {
+  if (st.page !== 'ex') return; const t = e.target;
+  if (t.dataset.epg) { const s2 = new Set(st.exam.pages); t.checked ? s2.add(t.dataset.epg) : s2.delete(t.dataset.epg); st.exam.pages = MATH.filter(k => s2.has(k)); save(); renderExam(); }
+});
+
 /* ---------- inici ---------- */
-document.addEventListener('keydown', e => { if (e.altKey && (e.key === 'n' || e.key === 'N' || e.code === 'KeyN')) { e.preventDefault(); newEx(st.page); renderEx(); renderTheory(); } });
+document.addEventListener('keydown', e => {
+  if (!e.altKey || st.page === 'th' || st.page === 'ex') return;
+  if (e.code === 'KeyN') { e.preventDefault(); newEx(st.page); refresh(); }
+  if (e.code === 'KeyP') { e.preventDefault(); st.mode = st.mode === 'pas' ? 'directe' : 'pas'; save(); renderEx(); }
+});
 addEventListener('hashchange', () => { const p = HASH[location.hash.slice(1)]; if (p && p !== st.page) go(p); });
 G.UI = { tx, md, texHTML, cur: () => cur[st.page] };
 const h0 = HASH[location.hash.slice(1)]; go(h0 || st.page);

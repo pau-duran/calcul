@@ -1,7 +1,10 @@
 /* gen-der.js — generadors de derivades */
 (function (G) {
 'use strict';
-const { ri, nz, pick, fr, sum, poly, polyF, xm, xp, pm, cf, N, F, C, POS } = G.CORE;
+const { ri, nz, pick, fr, sum, term, poly, polyF, xm, xp, pm, cf, N, F, C, POS, gcd } = G.CORE;
+// ±p/(q·den) amb fracció reduïda
+const over = (p, q, den, first) => { const g = gcd(p, q) || 1; p /= g; q /= g; return (p < 0 ? '-' : first ? '' : '+') + `\\frac{${Math.abs(p)}}{${q === 1 ? '' : q}${den}}`; };
+const cfp = (k, body) => (k < 0 ? '-' : '+') + cf(Math.abs(k), body);
 const R = String.raw;
 const T = G.TYPES = G.TYPES || [];
 const ruleC = good => C(good, ['Producte', 'Quocient', 'Cadena', 'Potència'].filter(x => x !== good).slice(0, 2));
@@ -20,10 +23,10 @@ make(lvl) {
     const xmT = m === 1 ? 'x' : `x^{${m}}`;
     const q = sum([[a, 1, `x^{${n}}`], [b, 1, R`\sqrt{x}`]]) + (c > 0 ? '+' : '-') + R`\frac{${Math.abs(c)}}{${xmT}}`;
     const f = x => a * x ** n + b * Math.sqrt(x) + c / x ** m, fp = x => n * a * x ** (n - 1) + b / (2 * Math.sqrt(x)) - m * c / x ** (m + 1);
-    const t2 = (b > 0 ? '+' : '-') + R`\frac{${Math.abs(b)}}{2\sqrt{x}}`, t3 = (-m * c > 0 ? '+' : '-') + R`\frac{${Math.abs(m * c)}}{x^{${m + 1}}}`;
+    const t2 = over(b, 2, R`\sqrt{x}`), t3 = over(-m * c, 1, `x^{${m + 1}}`);
     const fpt = sum([[n * a, 1, n - 1 === 1 ? 'x' : `x^{${n - 1}}`]]) + t2 + t3;
-    return mk(q, fp, fpt, f, [{ p: 'Reescriu cada terme com a potència de $x$.', a: C(R`$${cf(a, `x^{${n}}`)}${pm(b)}x^{1/2}${pm(c)}x^{-${m}}$`, [R`$${cf(a, `x^{${n}}`)}${pm(b)}x^{2}${pm(c)}x^{${m}}$`, R`$${cf(a, `x^{${n}}`)}${pm(b)}x^{-1/2}${pm(c)}x^{-${m}}$`]) },
-      { p: R`Deriva $${cf(b, 'x^{1/2}')}$.`, a: F(x => b / (2 * Math.sqrt(x)), R`\frac{${b}}{2\sqrt{x}}`, { dom: POS }) }], null, { dom: POS });
+    return mk(q, fp, fpt, f, [{ p: 'Reescriu cada terme com a potència de $x$.', a: C(R`$${cf(a, `x^{${n}}`)}${cfp(b, 'x^{1/2}')}${cfp(c, `x^{-${m}}`)}$`, [R`$${cf(a, `x^{${n}}`)}${cfp(b, 'x^{2}')}${cfp(c, `x^{${m}}`)}$`, R`$${cf(a, `x^{${n}}`)}${cfp(b, 'x^{-1/2}')}${cfp(c, `x^{-${m}}`)}$`]) },
+      { p: R`Deriva $${cf(b, 'x^{1/2}')}$.`, a: F(x => b / (2 * Math.sqrt(x)), over(b, 2, R`\sqrt{x}`, true), { dom: POS }) }], null, { dom: POS });
   }
   const a = nz(-3, 3) * 3, b = nz(-4, 4) * 2;
   const q = sum([[a, 1, R`\sqrt[3]{x^2}`]]) + (b > 0 ? '+' : '-') + R`\frac{${Math.abs(b)}}{\sqrt{x}}`;
@@ -42,13 +45,13 @@ make(lvl) {
     else { const n = ri(2, 4); ut = `x^{${n}}`; vt = R`\sin x`; q = R`x^{${n}}\sin x`; f = x => x ** n * Math.sin(x); fp = x => n * x ** (n - 1) * Math.sin(x) + x ** n * Math.cos(x); fpt = R`${n}x^{${n - 1}}\sin x+x^{${n}}\cos x`.replace('x^{1}', 'x'); upt = `${n}x^{${n - 1}}`.replace('x^{1}', 'x'); up = x => n * x ** (n - 1); vpt = R`\cos x`; vp = Math.cos; }
   } else if (lvl === 2) {
     if (Math.random() < 0.5) { const n = ri(1, 4); ut = n === 1 ? 'x' : `x^{${n}}`; vt = R`\ln x`; q = ut + R`\ln x`; f = x => x ** n * Math.log(x); fp = x => x ** (n - 1) * (n * Math.log(x) + 1); fpt = (n === 1 ? '' : n === 2 ? 'x' : `x^{${n - 1}}`) + R`(${n === 1 ? '' : n}\ln x+1)`; upt = n === 1 ? '1' : `${n}x^{${n - 1}}`.replace('x^{1}', 'x'); up = x => n * x ** (n - 1); vpt = R`\frac1x`; vp = x => 1 / x; dom = POS; }
-    else { const n = ri(1, 3), a = nz(-3, 3); ut = n === 1 ? 'x' : `x^{${n}}`; vt = `e^{${cf(a, 'x')}}`; q = ut + vt; f = x => x ** n * Math.exp(a * x); fp = x => x ** (n - 1) * Math.exp(a * x) * (n + a * x); fpt = (n === 1 ? '' : n === 2 ? 'x' : `x^{${n - 1}}`) + `e^{${cf(a, 'x')}}(${poly([a, n])})`; upt = n === 1 ? '1' : `${n}x^{${n - 1}}`.replace('x^{1}', 'x'); up = x => n * x ** (n - 1); vpt = `${a}e^{${cf(a, 'x')}}`; vp = x => a * Math.exp(a * x); }
+    else { const n = ri(1, 3), a = nz(-3, 3); ut = n === 1 ? 'x' : `x^{${n}}`; vt = `e^{${cf(a, 'x')}}`; q = ut + vt; f = x => x ** n * Math.exp(a * x); fp = x => x ** (n - 1) * Math.exp(a * x) * (n + a * x); fpt = (n === 1 ? '' : n === 2 ? 'x' : `x^{${n - 1}}`) + `e^{${cf(a, 'x')}}(${poly([a, n])})`; upt = n === 1 ? '1' : `${n}x^{${n - 1}}`.replace('x^{1}', 'x'); up = x => n * x ** (n - 1); vpt = cf(a, `e^{${cf(a, 'x')}}`); vp = x => a * Math.exp(a * x); }
   } else {
     const a = nz(-3, 3), b = ri(2, 4), s = Math.random() < 0.5;
-    ut = `e^{${cf(a, 'x')}}`; vt = s ? R`\sin ${b}x` : R`\cos ${b}x`; q = ut + vt; upt = `${a}e^{${cf(a, 'x')}}`; up = x => a * Math.exp(a * x);
+    ut = `e^{${cf(a, 'x')}}`; vt = s ? R`\sin ${b}x` : R`\cos ${b}x`; q = ut + vt; upt = cf(a, `e^{${cf(a, 'x')}}`); up = x => a * Math.exp(a * x);
     f = x => Math.exp(a * x) * (s ? Math.sin(b * x) : Math.cos(b * x));
     fp = x => Math.exp(a * x) * (s ? a * Math.sin(b * x) + b * Math.cos(b * x) : a * Math.cos(b * x) - b * Math.sin(b * x));
-    fpt = s ? R`e^{${cf(a, 'x')}}(${a}\sin ${b}x+${b}\cos ${b}x)` : R`e^{${cf(a, 'x')}}(${a}\cos ${b}x-${b}\sin ${b}x)`; vpt = s ? R`${b}\cos ${b}x` : R`-${b}\sin ${b}x`; vp = s ? x => b * Math.cos(b * x) : x => -b * Math.sin(b * x);
+    fpt = s ? R`e^{${cf(a, 'x')}}(${cf(a, R`\sin ${b}x`)}+${b}\cos ${b}x)` : R`e^{${cf(a, 'x')}}(${cf(a, R`\cos ${b}x`)}-${b}\sin ${b}x)`; vpt = s ? R`${b}\cos ${b}x` : R`-${b}\sin ${b}x`; vp = s ? x => b * Math.cos(b * x) : x => -b * Math.sin(b * x);
   }
   return mk(q, fp, fpt, f, [{ p: 'Quina regla necessites?', a: ruleC('Producte') },
     { p: R`Amb $u=${ut}$, calcula $u'$.`, a: F(up, upt, { dom }) },
@@ -170,9 +173,9 @@ make(lvl) {
   else { const m = ri(1, 4), x0 = ri(-2, 3), k = m * m - x0;
     o = { q: R`f(x)=\sqrt{${xp(k)}},\quad x=${x0}`, f: x => Math.sqrt(x + k), fp: x => 1 / (2 * Math.sqrt(x + k)), fpt: R`\frac{1}{2\sqrt{${xp(k)}}}`, x0, y0: m, m: 1 / (2 * m), mt: fr(1, 2 * m), dom: [x0 - 0.5, x0, x0 + 1, x0 + 2.5].map(t => t + 0.01) }; }
   const mt = o.mt || String(o.m), line = x => o.y0 + o.m * (x - o.x0);
-  const lineT = o.mt ? R`${o.y0}+${o.mt}(${xm(o.x0)})`.replace('(x)', 'x') : poly([o.m, o.y0 - o.m * o.x0]);
+  const lineT = o.mt ? sum([[1, 2 * o.y0, 'x'], [2 * o.y0 * o.y0 - o.x0, 2 * o.y0]]) : poly([o.m, o.y0 - o.m * o.x0]);
   return { ask: 'Troba la recta tangent a la gràfica en el punt indicat', q: o.q, ans: F(line, `y=${lineT}`), fin: 'Escriu la recta tangent ($y=\\ldots$):',
     steps: [{ p: R`Calcula $f'(x)$.`, a: F(o.fp, o.fpt, { dom: o.dom }) }, { p: R`Pendent: $f'(${o.x0})=$`, a: N(o.m, mt) }, { p: R`Punt de tangència: $f(${o.x0})=$`, a: N(o.y0) }],
-    sol: R`$$y=f(${o.x0})+f'(${o.x0})\,(${xm(o.x0)})=${o.y0}${mt.startsWith('-') ? mt : '+' + mt}(${xm(o.x0)})\ \Rightarrow\ y=${lineT}.$$`.replace(/\(x\)/g, 'x'), viz: { kind: 'der', f: o.f, fp: o.fp, x0: o.x0, tangent: true } };
+    sol: R`$$y=f(${o.x0})+f'(${o.x0})\,(${xm(o.x0)})=${o.y0}${o.m === 1 ? '+' : o.m === -1 ? '-' : mt.startsWith('-') ? mt : '+' + mt}(${xm(o.x0)})\ \Rightarrow\ y=${lineT}.$$`.replace(/\(x\)/g, 'x'), viz: { kind: 'der', f: o.f, fp: o.fp, x0: o.x0, tangent: true } };
 } });
 })(typeof window !== 'undefined' ? window : globalThis);

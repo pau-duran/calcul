@@ -87,7 +87,7 @@ function figCircle(box) {
 function figDer(box, v, ctx) {
   const pos = v.dom && v.dom.every(t => t > 0), lo = pos ? Math.max(0.02, Math.min(...v.dom) - 0.3) : v.x0 - 2.5, hi = pos ? Math.max(...v.dom) + 0.5 : v.x0 + 2.5;
   box = add(box, `<div class="fig">${svgBox()}${slider('dx0', 'Punt a =', lo + 0.2, hi - 0.2, 0.01, Math.min(Math.max(v.x0, lo + 0.2), hi - 0.2))}${slider('dh', 'h =', -1.5, 1.5, 0.01, 1.2)}
-    <p class="cap" id="drd"></p><label class="chk"><input type="checkbox" id="dcmp"> Compara $f'$ amb la teva resposta</label></div>`);
+    <p class="cap" id="drd"></p>${ctx.noAnswer ? '<input type="checkbox" id="dcmp" hidden>' : `<label class="chk"><input type="checkbox" id="dcmp"> Compara $f'$ amb la teva resposta</label>`}</div>`);
   G.UI.tx(box);
   const svg = box.querySelector('svg'), a = box.querySelector('#dx0'), h = box.querySelector('#dh'), rd = box.querySelector('#drd'), cmp = box.querySelector('#dcmp');
   function draw() {
@@ -122,7 +122,7 @@ function figImpl(box, v) {
   const val = []; for (let i = 0; i <= n; i++) { val[i] = []; for (let j = 0; j <= m; j++) val[i][j] = F(gx(i), gy(j)); }
   let d = '';
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
-    const c = [val[i][j], val[i + 1][j], val[i + 1][j + 1], val[i][j + 1]], pts = [];
+    const c = [val[i][j], val[i + 1][j], val[i + 1][j + 1], val[i][j + 1]], pts = []; if (!c.every(isFinite)) continue;
     const E = [[0, 1, gx(i), gy(j), gx(i + 1), gy(j)], [1, 2, gx(i + 1), gy(j), gx(i + 1), gy(j + 1)], [3, 2, gx(i), gy(j + 1), gx(i + 1), gy(j + 1)], [0, 3, gx(i), gy(j), gx(i), gy(j + 1)]];
     for (const [p, q, xa, ya, xb, yb] of E) if ((c[p] > 0) !== (c[q] > 0)) { const t = c[p] / (c[p] - c[q]); pts.push([xa + t * (xb - xa), ya + t * (yb - ya)]); }
     if (pts.length >= 2) d += `M${S.sx(pts[0][0]).toFixed(1)} ${S.sy(pts[0][1]).toFixed(1)}L${S.sx(pts[1][0]).toFixed(1)} ${S.sy(pts[1][1]).toFixed(1)}`;

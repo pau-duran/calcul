@@ -1,7 +1,7 @@
 /* gen-lim.js — generadors de límits */
 (function (G) {
 'use strict';
-const { ri, nz, pick, byLvl, fr, poly, polyF, xm, xp, pm, sqrtTex, N, F, C, POS, DNE } = G.CORE;
+const { ri, nz, pick, byLvl, fr, dec, cf, poly, polyF, xm, xp, pm, sqrtTex, N, F, C, POS, DNE } = G.CORE;
 const R = String.raw;
 const T = G.TYPES = G.TYPES || [];
 const fNum = v => v === Infinity ? R`+\infty` : v === -Infinity ? R`-\infty` : String(v);
@@ -27,7 +27,7 @@ make(lvl) {
     steps.push({ p: R`Quant val $\sqrt{${xp(k)}}$ a $x=${a}$?`, a: N(m) });
   }
   steps.unshift({ p: R`La funció és contínua a $x=${a}$? Què has de fer?`, a: C(R`És contínua: substitueixo directament $x=${a}$`, [R`Cal factoritzar`, R`Cal aplicar L'Hôpital`], [R`Substituint no surt cap indeterminació: no cal.`, R`L'Hôpital només té sentit davant de $\frac00$ o $\frac\infty\infty$.`]) });
-  return { q, ans: N(v, vt), steps, sol: R`La funció és contínua a $x=${a}$ (no s'anul·la cap denominador ni hi ha arrels negatives), per tant $$${q}=${vt}.$$`, viz: { kind: 'lim', f, a, L: v } };
+  return { q, ans: N(v, vt), steps, sol: R`La funció és contínua a $x=${a}$, per tant n'hi ha prou de substituir: $$${q}=${vt}.$$`, viz: { kind: 'lim', f, a, L: v } };
 } });
 
 /* 2. Quocients de polinomis a l'infinit */
@@ -36,7 +36,7 @@ make(lvl) {
   if (lvl === 3 && Math.random() < 0.6) {
     const s = ri(1, 4), b = ri(1, 9), c = nz(-4, 4), d = ri(-6, 6), sign = pick([1, -1]);
     const f = x => Math.sqrt(s * s * x * x + b) / (c * x + d), v = sign * s / c, vt = fr(sign * s, c);
-    const q = R`\lim_{x\to ${sign > 0 ? '+' : '-'}\infty}\frac{\sqrt{${s * s}x^2+${b}}}{${poly([c, d])}}`;
+    const q = R`\lim_{x\to ${sign > 0 ? '+' : '-'}\infty}\frac{\sqrt{${cf(s * s, 'x^2')}+${b}}}{${poly([c, d])}}`;
     return { q, ans: N(v, vt), viz: { kind: 'lim', f, a: sign * Infinity, L: v },
       steps: [{ p: 'Quina forma té?', a: formaC(R`$\frac{\infty}{\infty}$`) },
         { p: R`Per dividir per $x$ cal ficar-lo dins l'arrel com $\sqrt{x^2}$. Quant val $\sqrt{x^2}$ quan $x${sign > 0 ? '>' : '<'}0$?`, a: C(sign > 0 ? '$x$' : '$-x$', [sign > 0 ? '$-x$' : '$x$', '$x^2$'], ['', '']), h: [R`$\sqrt{x^2}=|x|$.`] },
@@ -54,7 +54,7 @@ make(lvl) {
   return { q: R`\lim_{x\to+\infty}\frac{${poly(P)}}{${poly(Q)}}`, ans: N(v, vt), viz: { kind: 'lim', f, a: Infinity, L: v },
     steps: [{ p: R`Quina forma té quan $x\to+\infty$?`, a: formaC(R`$\frac{\infty}{\infty}$`) },
       { p: 'Compara els graus del numerador i del denominador.', a: C(cmp, ['Iguals', 'Més gran el del numerador', 'Més gran el del denominador'].filter(x => x !== cmp)) },
-      ...(n >= m ? [{ p: R`Divideix-ho tot per $x^{${Math.max(n, m)}}$. Cap a on tendeix $\frac{1}{x}$?`, a: N(0) }] : [])],
+      ...(n >= m ? [{ p: R`Divideix-ho tot per $${Math.max(n, m) === 1 ? 'x' : `x^{${Math.max(n, m)}}`}$. Cap a on tendeix $\frac{1}{x}$?`, a: N(0) }] : [])],
     sol: why };
 } });
 
@@ -112,7 +112,7 @@ make(lvl) {
   const a = ri(-3, 3), k = nz(-6, 6);
   const sg = s => s > 0 ? Infinity : -Infinity;
   let q, f, right, left, why;
-  if (lvl === 1) { q = R`\lim_{x\to ${a}}\frac{${k}}{(${xm(a)})^2}`; f = x => k / (x - a) ** 2; right = left = sg(k); why = R`El denominador és un quadrat: sempre positiu a prop de ${a}.`; }
+  if (lvl === 1) { q = R`\lim_{x\to ${a}}\frac{${k}}{(${xm(a)})^2}`; f = x => k / (x - a) ** 2; right = left = sg(k); why = R`El denominador és un quadrat: sempre és positiu a prop de $x=${a}$.`; }
   else if (lvl === 2) { q = R`\lim_{x\to ${a}}\frac{${k}}{${xm(a)}}`; f = x => k / (x - a); right = sg(k); left = -sg(k); why = R`El denominador canvia de signe a $x=${a}$.`; }
   else {
     let b, c; do { b = nz(1, 4) * pick([1, -1]); c = ri(-4, 4); } while (a + c === 0 || a + b === 0);
@@ -123,8 +123,8 @@ make(lvl) {
   const v = right === left ? right : DNE, vt = v === DNE ? R`\text{no existeix}` : fNum(v);
   return { q, ans: N(v, vt), fin: R`Quant val el límit? (si cal, «no existeix», botó $\nexists$)`, viz: { kind: 'lim', f, a, L: v === DNE ? null : v },
     steps: [{ p: 'Substituint, quina forma obtens?', a: C(R`$\frac{k}{0}$ amb $k\neq0$: tendeix a $\pm\infty$`, [R`$\frac00$: és una indeterminació`, R`$0$`], ['Torna a calcular el numerador.', 'Dividir per un nombre petit no fa el resultat petit.']) },
-      { p: R`Límit per la dreta, $x\to ${a}^+$:`, a: N(right, fNum(right)), h: [R`Prova un valor com $x=${a}{,}01$.`] },
-      { p: R`Límit per l'esquerra, $x\to ${a}^-$:`, a: N(left, fNum(left)), h: [R`Prova $x=${a - 1}{,}99$.`] }],
+      { p: R`Límit per la dreta, $x\to ${a}^+$:`, a: N(right, fNum(right)), h: [R`Prova un valor com $x=${dec(a + 0.01)}$.`] },
+      { p: R`Límit per l'esquerra, $x\to ${a}^-$:`, a: N(left, fNum(left)), h: [R`Prova $x=${dec(a - 0.01)}$.`] }],
     sol: R`${why} Per la dreta $${fNum(right)}$, per l'esquerra $${fNum(left)}$. ${v === DNE ? 'Com que els laterals són diferents, el límit <b>no existeix</b> (hi ha una asímptota vertical).' : R`Tots dos coincideixen: el límit és $${vt}$.`}` };
 } });
 
@@ -140,7 +140,7 @@ make(lvl) {
     else { q = R`\lim_{x\to0}\frac{1-\cos ${a}x}{x^2}`; f = x => (1 - Math.cos(a * x)) / (x * x); v = a * a / 2; vt = fr(a * a, 2); eq = R`$1-\cos u\sim\frac{u^2}{2}$`; sol = R`$$1-\cos ${a}x\sim\frac{(${a}x)^2}{2}\ \Rightarrow\ \frac{1-\cos ${a}x}{x^2}\to\frac{${a * a}}{2}=${vt}.$$`; }
   } else {
     if (v1) { q = R`\lim_{x\to0}\frac{1-\cos ${a}x}{x\sin ${b === 1 ? '' : b}x}`; f = x => (1 - Math.cos(a * x)) / (x * Math.sin(b * x)); v = a * a / (2 * b); vt = fr(a * a, 2 * b); eq = R`$1-\cos u\sim\frac{u^2}{2}$ i $\sin u\sim u$`; sol = R`$$\frac{1-\cos ${a}x}{x\sin ${b === 1 ? '' : b}x}\sim\frac{${a * a}x^2/2}{${b === 1 ? '' : b}x^2}=${vt}.$$`; }
-    else { q = R`\lim_{x\to0}\frac{\sin^2 ${a}x}{1-\cos ${b === 1 ? '' : b}x}`; f = x => Math.sin(a * x) ** 2 / (1 - Math.cos(b * x)); v = 2 * a * a / (b * b); vt = fr(2 * a * a, b * b); eq = R`$\sin u\sim u$ i $1-\cos u\sim\frac{u^2}{2}$`; sol = R`$$\frac{\sin^2 ${a}x}{1-\cos ${b === 1 ? '' : b}x}\sim\frac{${a * a}x^2}{${b * b}x^2/2}=${vt}.$$`; }
+    else { q = R`\lim_{x\to0}\frac{\sin^2 ${a}x}{1-\cos ${b === 1 ? '' : b}x}`; f = x => Math.sin(a * x) ** 2 / (1 - Math.cos(b * x)); v = 2 * a * a / (b * b); vt = fr(2 * a * a, b * b); eq = R`$\sin u\sim u$ i $1-\cos u\sim\frac{u^2}{2}$`; sol = R`$$\frac{\sin^2 ${a}x}{1-\cos ${b === 1 ? '' : b}x}\sim\frac{${a * a}x^2}{${b * b === 1 ? '' : b * b}x^2/2}=${vt}.$$`; }
   }
   return { q, ans: N(v, vt), viz: { kind: 'circle', f, a: 0, L: v },
     steps: [{ p: R`Quina forma té a $x=0$?`, a: formaC(R`$\frac00$`) },
@@ -151,7 +151,7 @@ make(lvl) {
 /* 7. El nombre e: 1^∞ */
 T.push({ id: 'l-e', page: 'lim', name: 'Indeterminació 1^∞', desc: '$\\lim f^{\\,g}=e^{\\lim g(f-1)}$.',
 make(lvl) {
-  let q, f, lam, lt, inner, at = Infinity;
+  let q, f, lam, lt, inner, hint3, at = Infinity;
   if (lvl === 1) { const a = nz(-4, 5); q = R`\lim_{x\to+\infty}\left(1${a > 0 ? '+' : '-'}\frac{${Math.abs(a)}}{x}\right)^{x}`; f = x => (1 + a / x) ** x; lam = a; lt = String(a); inner = R`x\cdot\frac{${a}}{x}`; }
   else if (lvl === 2) {
     if (Math.random() < 0.5) { const a = nz(-4, 4), b = ri(2, 5); q = R`\lim_{x\to+\infty}\left(1${a > 0 ? '+' : '-'}\frac{${Math.abs(a)}}{x}\right)^{${b}x}`; f = x => (1 + a / x) ** (b * x); lam = a * b; lt = String(lam); inner = R`${b}x\cdot\frac{${a}}{x}`; }
@@ -159,12 +159,12 @@ make(lvl) {
   } else {
     let a, b; do { a = ri(-4, 4); b = ri(-4, 4); } while (a === b); const c = ri(1, 4);
     q = R`\lim_{x\to+\infty}\left(\frac{${xp(a)}}{${xp(b)}}\right)^{${c === 1 ? '' : c}x}`; f = x => ((x + a) / (x + b)) ** (c * x); lam = c * (a - b); lt = String(lam);
-    inner = R`${c === 1 ? '' : c}x\left(\frac{${xp(a)}}{${xp(b)}}-1\right)=${c === 1 ? '' : c}x\cdot\frac{${a - b}}{${xp(b)}}`;
+    inner = R`${c === 1 ? '' : c}x\cdot\frac{${a - b}}{${xp(b)}}`; hint3 = R`$${c === 1 ? '' : c}x\left(\frac{${xp(a)}}{${xp(b)}}-1\right)=${inner}$`;
   }
   const v = Math.exp(lam), vt = lam === 0 ? '1' : lam === 1 ? 'e' : `e^{${lt}}`;
   return { q, ans: N(v, vt), viz: { kind: 'lim', f, a: at, L: v, side: at === 0 ? 0 : undefined },
     steps: [{ p: 'Quina forma té?', a: formaC(R`$1^\infty$`), h: ['La base tendeix a 1 i l\'exponent a infinit.'] },
-      { p: R`Calcula $\lambda=\lim g\,(f-1)$, on $f$ és la base i $g$ l'exponent.`, a: N(lam, lt), h: [R`$${inner}$`] }],
+      { p: R`Calcula $\lambda=\lim g\,(f-1)$, on $f$ és la base i $g$ l'exponent.`, a: N(lam, lt), h: [hint3 || R`$${inner}$`] }],
     sol: R`$$${q}=e^{\lim ${inner}}=${vt}.$$` };
 } });
 
@@ -188,7 +188,7 @@ make(lvl) {
     else { const n = ri(1, 3); form = R`$0\cdot(-\infty)$`; q = R`\lim_{x\to0^+}x^{${n}}\ln x`.replace('x^{1}', 'x'); f = x => x ** n * Math.log(x); d = x => -(x ** n) / n; dt = n === 1 ? '-x' : R`-\frac{x^{${n}}}{${n}}`; v = 0; vt = '0';
       extra = [{ p: R`Abans de L'Hôpital cal un quocient. Quina reescriptura fas servir?`, a: C(R`$\frac{\ln x}{x^{-${n}}}$`, [R`$\frac{x^{${n}}}{\ln x}$`, R`$\frac{\ln x}{x^{${n}}}$`], ['No és igual a l\'expressió original.', 'No és igual a l\'expressió original.']) }];
       return { q, ans: N(v, vt), viz: { kind: 'lim', f, a: 0, L: v, side: 1 },
-        steps: [{ p: 'Quina forma té?', a: formaC(form) }, extra[0], { p: R`Aplica L'Hôpital a $\frac{\ln x}{x^{-${n}}}$ i simplifica. Quina expressió queda?`, a: F(d, dt, { dom: POS }), h: [R`$\frac{1/x}{-${n}x^{-${n + 1}}}$`] }],
+        steps: [{ p: 'Quina forma té?', a: formaC(form) }, extra[0], { p: R`Aplica L'Hôpital a $\frac{\ln x}{x^{-${n}}}$ i simplifica. Quina expressió queda?`, a: F(d, dt, { dom: POS }), h: [R`$\frac{1/x}{-${n === 1 ? '' : n}x^{-${n + 1}}}$`] }],
         sol: R`$$${q.replace('\\lim_{x\\to0^+}', '')}=\frac{\ln x}{x^{-${n}}}\overset{\text{L'H}}{=}\frac{1/x}{-${n === 1 ? '' : n}x^{-${n + 1}}}=${dt}\longrightarrow0.$$` };
     }
   }

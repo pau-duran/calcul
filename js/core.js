@@ -43,6 +43,7 @@ const polyF = c => x => c.reduce((s, k) => s * x + k, 0);
 const xm = (r, v = 'x') => r === 0 ? v : r > 0 ? `${v}-${r}` : `${v}+${-r}`;   // x - r
 const xp = (s, v = 'x') => xm(-s, v);                                         // x + s
 const pm = k => k < 0 ? `-${-k}` : `+${k}`;                                     // +k / -k
+const dec = v => String(+v.toFixed(4)).replace('.', '{,}');
 const cf = (k, body) => (k === 1 ? '' : k === -1 ? '-' : String(k)) + body;   // coeficient enter davant d'un cos
 // arrel simplificada k√m
 function sqrtTex(n) {
@@ -77,6 +78,7 @@ const INV = { sin: 'asin', cos: 'acos', tan: 'atan' };
 const WORDS = Object.keys(FUN).concat(['pi', 'sqrt']).sort((a, b) => b.length - a.length);
 class TexError extends Error {}
 const DNE = 'DNE';
+const SIGN = 'Gairebé: només falla el signe.';
 
 function isDNE(tex) {
   const s = String(tex).replace(/\\(text|mathrm|operatorname|mathit)\{([^}]*)\}/g, '$2').replace(/[\s{}\\]|,/g, '').toLowerCase();
@@ -272,10 +274,13 @@ function check(spec, tex) {
   if (spec.t === 'num') {
     let v; try { v = numVal(code.evaluate({})); } catch (e) { return { ok: false, err: /Undefined symbol/.test(e.message) ? 'Ha de ser un nombre, sense variables.' : "No puc calcular aquesta expressió." }; }
     if (!okVal(v) && !(typeof v === 'number' && !isFinite(v))) return { ok: false, err: 'Ha de ser un nombre.' };
-    return { ok: close(v, spec.v) };
+    if (close(v, spec.v)) return { ok: true };
+    const neg = typeof spec.v === 'number' ? -spec.v : cx(-spec.v.re, -spec.v.im);
+    if (close(v, neg)) return { ok: false, hint: SIGN };
+    return { ok: false };
   }
   const raw = spec.dom || DEF;
-  let n = 0, d0 = null;
+  let n = 0, d0 = null, bad = false, sg = 0, rat = [];
   for (const q of raw) {
     const sc = typeof q === 'number' ? { [spec.v]: q } : q;
     let rv; try { rv = typeof q === 'number' ? spec.f(q) : spec.f(sc); } catch (e) { rv = NaN; }
@@ -284,11 +289,16 @@ function check(spec, tex) {
     try { uv = numVal(code.evaluate(Object.assign({}, sc))); }
     catch (e) { return { ok: false, err: /Undefined symbol/.test(e.message) ? `Fes servir només ${Object.keys(sc).map(k => k).join(' i ')} com a variable.` : "No puc avaluar l'expressió." }; }
     if (typeof uv !== 'number' || !isFinite(uv)) return { ok: false };
-    if (spec.t === 'fn') { if (!close(uv, rv, 1e-6)) return { ok: false }; }
-    else { const d = uv - rv; if (d0 === null) d0 = d; else if (Math.abs(d - d0) > 1e-6 * Math.max(1, Math.abs(rv), Math.abs(uv))) return { ok: false }; }
+    if (spec.t === 'fn') { if (!close(uv, rv, 1e-6)) bad = true; if (close(uv, -rv, 1e-6)) sg++; if (Math.abs(rv) > 1e-9) rat.push(uv / rv); }
+    else { const d = uv - rv; if (d0 === null) d0 = d; else if (Math.abs(d - d0) > 1e-6 * Math.max(1, Math.abs(rv), Math.abs(uv))) bad = true; rat.push(uv + rv); }
     n++;
   }
-  return { ok: n > 0 };
+  if (!n) return { ok: false };
+  if (!bad) return { ok: true };
+  if (spec.t === 'fn' && sg === n) return { ok: false, hint: SIGN };
+  if (spec.t === 'anti' && rat.length > 1 && rat.every(r => Math.abs(r - rat[0]) < 1e-6 * Math.max(1, Math.abs(r)))) return { ok: false, hint: SIGN };
+  if (spec.t === 'fn' && rat.length > 1 && rat.every(r => Math.abs(r - rat[0]) < 1e-6 * Math.max(1, Math.abs(r))) && Math.abs(rat[0]) > 1e-9) return { ok: false, hint: 'Gairebé: la forma és bona, però hi sobra o hi falta un factor constant. Revisa els coeficients (o la derivada de la funció interior).' };
+  return { ok: false };
 }
 // avalua una expressió escrita per l'alumne com a funció d'x (per a les gràfiques)
 function userFn(tex, v = 'x') {
@@ -311,7 +321,7 @@ function cpath(f, z, dz, n = 600) {
 const seg = (a, b) => ({ z: t => cadd(a, cscale(csub(b, a), t)), dz: () => csub(b, a), kind: 'line', a, b });
 const arc = (c, r, t0, t1) => ({ z: t => cadd(c, cpolar(r, t0 + (t1 - t0) * t)), dz: t => cmul(cx(0, t1 - t0), cpolar(r, t0 + (t1 - t0) * t)), kind: 'arc', c, r, t0, t1 });
 
-G.CORE = { ri, nz, pick, shuffle, gcd, byLvl, fr, term, sum, poly, polyF, xm, xp, pm, cf, sqrtTex,
+G.CORE = { ri, nz, pick, shuffle, gcd, byLvl, fr, dec, term, sum, poly, polyF, xm, xp, pm, cf, sqrtTex,
   cx, cadd, csub, cmul, cdiv, cscale, cexp, cabs, carg, clog, cpow, csin, ccos, ccosh, cpolar, I,
   toMath, isDNE, TexError, DNE, N, F, A, C, DEF, POS, check, close, userFn, simpson, cpath, seg, arc };
 })(typeof window !== 'undefined' ? window : globalThis);

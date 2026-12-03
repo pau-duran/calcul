@@ -22,32 +22,62 @@ h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:
 button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 kbd{font:500 12px "IBM Plex Mono",monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--bg)}
 .ML__latex{font-size:1.08em}
+.gl{border-bottom:1.5px dotted var(--mat);cursor:help;position:relative;outline:none}.gl>sup{color:var(--mat);font:700 .68em "IBM Plex Sans";margin-left:1px}
+.gl .tip{display:none;position:fixed;z-index:50;background:var(--ink);color:var(--bg);font:400 13.5px/1.5 "IBM Plex Sans",sans-serif;padding:9px 12px;border-radius:9px;box-shadow:0 8px 24px #0004;text-align:left;white-space:normal}
+.gl:hover .tip,.gl:focus .tip,.gl:focus-within .tip{display:block}.gl .tip b{color:inherit}
+.ML__sqrt-line{height:max(1.6px,.065em)!important}.ML__sqrt-line:before{min-height:max(1.6px,.065em)!important;margin-top:0!important}.ML__sqrt-line:after{display:none!important}.ML__frac-line:after{min-height:max(1.3px,.05em)!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-.top{background:var(--deep);color:#f2faf8;background-image:linear-gradient(#ffffff10 1px,transparent 1px),linear-gradient(90deg,#ffffff10 1px,transparent 1px);background-size:22px 22px;padding:18px 32px 0}
-.top .row{display:flex;align-items:baseline;gap:18px}
-.top h1{font-size:34px}
+.top{background:var(--deep);color:#f2faf8;background-image:linear-gradient(#ffffff10 1px,transparent 1px),linear-gradient(90deg,#ffffff10 1px,transparent 1px);background-size:22px 22px;padding:12px 32px 0}
+.top .row{display:flex;align-items:center;gap:18px}
+.top h1{font-size:28px;padding-bottom:10px}.top .stamp{margin-bottom:10px}
 .stamp{font:500 13px "IBM Plex Mono",monospace;color:#a7d8d1;border:1px solid #ffffff38;border-radius:4px;padding:1px 8px}
-.top p{margin:4px 0 12px;color:#cfe8e4;max-width:90ch}
-nav#tabs{display:flex;gap:4px}
+nav#tabs{display:flex;gap:4px;margin-left:24px;align-self:flex-end;flex:1}
 nav#tabs a{color:#cfe8e4;text-decoration:none;font-weight:500;padding:10px 18px;border-radius:8px 8px 0 0}
 nav#tabs a:hover{background:#ffffff14}
 nav#tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+nav#tabs a.tth{margin-left:auto}
 </style>
 <header class="top">
-  <div class="row"><h1>Càlcul</h1><span class="stamp">v2.0 · 3/12/2026</span></div>
-  <p>Exercicis generats a l'atzar de límits, derivades i integrals, i integrals reals resoltes amb variable complexa. Tria els tipus i el nivell, respon directament o pas a pas, i fes servir la teoria interactiva de la dreta.</p>
-  <nav id="tabs" aria-label="Pàgines"></nav>
+  <div class="row"><h1>Càlcul</h1><span class="stamp">Pau Duran</span><nav id="tabs" aria-label="Pàgines"></nav></div>
 </header>
 
 <style>
-main{display:grid;grid-template-columns:270px minmax(560px,1fr) 470px;gap:24px;padding:22px 32px 40px;max-width:1700px;margin:auto;align-items:start}
-#side h3{font-size:17px;margin:4px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
-#side .all{font:400 13px "IBM Plex Sans";color:var(--mute)}#side .all button{border:0;background:none;padding:0;color:var(--mat);text-decoration:underline}
+main{--cs:clamp(220px,17vw,270px);--ct:clamp(360px,31vw,470px);display:grid;grid-template-columns:var(--cs) minmax(480px,1fr) var(--ct);gap:clamp(16px,1.6vw,24px);padding:22px clamp(16px,2.2vw,32px) 40px;max-width:1700px;margin:auto;align-items:start}
+body.noside main{--cs:40px}body.noth main{--ct:40px}
+body.noside.noth main{grid-template-columns:40px minmax(0,980px) 40px;justify-content:center}
+body.thpage main{grid-template-columns:260px minmax(0,900px);justify-content:center}body.thpage #th{display:none}
+.hbtns{display:flex;gap:8px;align-items:center}.tg{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 12px;font-size:14px;color:var(--mute)}.tg[aria-pressed=true]{border-color:var(--mat);color:var(--mat)}
+.scr{margin:0 22px 16px;border:1px dashed var(--line);border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--card) 60%,var(--bg))}.scrh{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}.scrh small{color:var(--mute);font-size:12.5px}.scrh .sp{flex:1}.scrh button{border:0;background:none;color:var(--mat);font-size:13.5px;text-decoration:underline;padding:0 2px}
+math-field.sl{display:block;width:100%;font-size:19px;min-height:42px;border-style:dashed;margin-top:6px}
+.esetup h2{font-size:28px}.esetup h3{font-size:17px;margin:18px 0 8px}.esetup .body{padding:6px 24px 22px}
+.elv{display:flex;gap:12px;margin-top:12px;align-items:stretch}.elv>div{flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:6px}.elv span{font-size:13.5px;color:var(--mute)}
+.stp{display:flex;align-items:center;justify-content:space-between}.stp b{font:600 24px "Source Serif 4",serif}.stp button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:18px}.stp button:hover{border-color:var(--mat)}
+.elv .tot{background:var(--card);justify-content:center}.elv .tot b{font:600 30px "Source Serif 4",serif;color:var(--mat)}
+.echk{display:flex;flex-wrap:wrap;gap:6px 22px}.echk small{color:var(--mute)}.estart{margin-top:22px;max-width:360px}.btn[disabled]{opacity:.45;cursor:default}
+.seg.sm{display:inline-grid;grid-auto-flow:column;grid-template-columns:none}
+.etime{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 10px}.etime span{color:var(--mute);font-size:14px}.etime b{font:600 30px "IBM Plex Mono",monospace}.etime b.low{color:var(--bad)}
+.enav{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px}.enav button{height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-weight:500}.enav button.done{background:color-mix(in srgb,var(--mat) 16%,var(--bg));border-color:var(--mat)}.enav button[aria-current=true]{outline:2px solid var(--acc);outline-offset:1px}
+.enavf{display:flex;justify-content:space-between}
+.ehist{list-style:none;padding:0;margin:0}.ehist li{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line)}.ehist b{font:600 20px "Source Serif 4",serif;color:var(--mat)}.ehist span{font-size:13px;color:var(--mute)}
+.score{display:flex;gap:22px;align-items:center;margin-top:6px}.score b{font:600 64px/1 "Source Serif 4",serif;color:var(--mat)}.score span{color:var(--mute);font-size:14.5px}
+.elist{list-style:none;padding:0;margin:8px 0}.elist li{border:1px solid var(--line);border-radius:10px;margin:6px 0;border-left:4px solid var(--ok)}.elist li.no{border-left-color:var(--bad)}
+.elist summary{display:flex;gap:12px;align-items:center;padding:8px 12px;cursor:pointer}.elist .mk{font-weight:700;width:16px}.elist li.ok .mk{color:var(--ok)}.elist li.no .mk{color:var(--bad)}.elist .eq{flex:1;overflow-x:auto}.elist small{color:var(--mute);font-size:12.5px;white-space:nowrap}.ed{padding:0 14px 12px}
+.rail{width:40px;min-height:220px;border:1px solid var(--line);border-radius:10px;background:var(--card);display:flex;align-items:center;justify-content:center;position:sticky;top:12px;color:var(--mute)}
+.rail:hover{border-color:var(--mat);color:var(--ink)}.rail span{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:500;font-size:14px;white-space:nowrap}
+#th .rail span{transform:none}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.fold{border:1px solid var(--line);background:var(--bg);border-radius:7px;width:30px;height:30px;flex:none;color:var(--mute);font-size:16px;line-height:1}.fold:hover{border-color:var(--mat);color:var(--ink)}
+#side .all{margin:-2px 0 6px;font-size:13px;color:var(--mute)}#side .all button{border:0;background:none;padding:0;color:var(--mat);text-decoration:underline}
+.tst{font:500 11.5px "IBM Plex Mono",monospace;color:var(--mat);background:color-mix(in srgb,var(--mat) 10%,transparent);border-radius:4px;padding:0 4px;margin-left:4px;white-space:nowrap}
+.ixh{font:600 13px "IBM Plex Sans";color:var(--mute);margin:14px 0 4px;text-transform:none}
+.ix{display:flex;flex-direction:column;gap:2px}.ix button{text-align:left;border:0;background:transparent;padding:6px 10px;border-radius:7px;font-size:14.5px}
+.ix button:hover{background:var(--card)}.ix button[aria-current=true]{background:var(--mat);color:var(--onmat)}.ix button[aria-current=true] .tst{color:inherit;background:#ffffff30}
+#side h3{font-size:17px;margin:4px 0 8px}#side .phead h3{margin:0}
 .ty{display:flex;flex-direction:column;gap:4px;margin-bottom:18px}
 .tyi{display:grid;grid-template-columns:20px 1fr;gap:8px;padding:7px 8px;border-radius:8px;cursor:pointer;align-items:start}
 .tyi:hover{background:var(--card)}
@@ -71,10 +101,11 @@ main{display:grid;grid-template-columns:270px minmax(560px,1fr) 470px;gap:24px;p
 .card header{background:var(--card);border-bottom:1px solid var(--line);padding:16px 22px}
 .meta{margin:0;font-size:14px;color:var(--mute)}.ask{margin:4px 0 0;font-size:17px}
 .stmt{font-size:24px;text-align:center;padding:10px 0 4px;overflow-x:auto}
-.mode{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:8px}
+.hrow{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.hrow .btn{white-space:nowrap}
+.mode{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .mode button{border:0;background:transparent;padding:8px 16px}.mode button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .card .body{padding:18px 22px}
-.card footer{display:flex;gap:16px;align-items:center;padding:12px 22px;border-top:1px solid var(--line)}.card footer .btn{white-space:nowrap;flex:none}
+.card footer{padding:10px 22px;border-top:1px solid var(--line)}.helpx{font-size:13.5px;color:var(--mute);margin:6px 0 0}
 .help{font-size:13px;color:var(--mute)}
 .pr{margin:0 0 10px}
 .step{border-left:3px solid var(--line);padding:2px 0 14px 16px;margin-left:4px}.step.done{border-color:var(--ok)}.step.cur{border-color:var(--mat)}
@@ -85,13 +116,14 @@ math-field.mf{flex:1;font-size:22px;min-height:52px;padding:6px 12px;border:1.5p
 math-field.mf:focus-within{border-color:var(--mat)}
 math-field::part(virtual-keyboard-toggle),math-field::part(menu-toggle){display:none}
 .kp{margin-top:8px;display:flex;flex-direction:column;gap:5px;padding:8px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
-.kr{display:flex;flex-wrap:wrap;gap:5px}
-.key{min-width:44px;height:38px;padding:0 9px;border:1px solid var(--line);border-bottom-width:2px;border-radius:7px;background:var(--bg);font-size:15px;display:inline-flex;align-items:center;justify-content:center}
+.kr{display:flex;flex-wrap:wrap;gap:4px}
+.key{min-width:40px;height:36px;padding:0 7px;border:1px solid var(--line);border-bottom-width:2px;border-radius:7px;background:var(--bg);font-size:15px;display:inline-flex;align-items:center;justify-content:center}
 .key:hover{border-color:var(--mat)}.key:active{transform:translateY(1px)}
 .opts{display:flex;flex-direction:column;gap:8px}
 .opt{text-align:left;padding:10px 14px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
 .opt:hover{border-color:var(--mat)}.opt.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,var(--bg))}.opt.yes{border-color:var(--ok)}
-.fb{margin:8px 0 0;font-size:15px;min-height:1px}.fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+.fb{margin:8px 0 0;font-size:15px;min-height:1px}.fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}.fb.almost{color:var(--acc);font-weight:500}
+.kbt{flex:none;width:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:20px;color:var(--mute)}.kbt[aria-pressed=true]{color:var(--mat);border-color:var(--mat)}
 .hint{margin:8px 0 0;padding:8px 12px;border-radius:8px;background:color-mix(in srgb,var(--acc) 9%,var(--bg));font-size:15px}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .tools button{padding:7px 12px;border-radius:8px;border:1px dashed var(--line);background:transparent;font-size:14px;color:var(--mute)}
@@ -104,7 +136,14 @@ math-field::part(virtual-keyboard-toggle),math-field::part(menu-toggle){display:
 
 <style>
 #th{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding-right:4px}
-#th h2{font-size:22px;margin-bottom:8px}
+#th h2{font-size:22px}
+.more{font-size:14px;margin:14px 0 0}.more a{color:var(--mat)}
+.tpage .fig{max-width:620px;margin-left:auto;margin-right:auto}
+.tpage h2{font-size:34px;margin:2px 0 6px}.tpage .lead{color:var(--mute);margin:0 0 14px}.tpage .idea{font-size:16.5px}
+.exmp{margin-top:22px;border:1px solid var(--line);border-radius:14px;padding:16px 20px}.exmp h3{font-size:20px}.exmp .stmt{font-size:22px}
+.seg.sm{display:inline-grid;grid-auto-flow:column;margin:0}.seg.sm button{padding:5px 12px;font-size:14px}
+.wsteps{padding-left:22px}.wsteps li{margin:6px 0}
+.pn{display:flex;justify-content:space-between;gap:12px;margin-top:22px}.pn button{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:9px 14px}.pn button:hover{border-color:var(--mat)}
 .idea{font-size:15px;line-height:1.6}
 .fig{margin:12px 0;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
 svg.plot{width:100%;height:auto;display:block;font-family:"IBM Plex Sans",sans-serif}
@@ -152,6 +191,7 @@ footer.pg{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padd
 <script src="js/gen-der.js"></script>
 <script src="js/gen-int.js"></script>
 <script src="js/gen-cx.js"></script>
+<script src="js/gen-extra.js"></script>
 <script src="js/contour.js"></script>
 <script src="js/theory.js"></script>
 <script src="js/fig.js"></script>

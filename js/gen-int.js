@@ -1,7 +1,8 @@
 /* gen-int.js — generadors d'integrals (batxillerat) */
 (function (G) {
 'use strict';
-const { ri, nz, pick, fr, sum, term, poly, polyF, xm, xp, pm, cf, N, F, A, C, POS, simpson } = G.CORE;
+const { ri, nz, pick, fr, dec, sum, term, poly, polyF, xm, xp, pm, cf, N, F, A, C, POS, simpson } = G.CORE;
+const fac = r => r === 0 ? 'x' : `(${xm(r)})`;
 const R = String.raw;
 const T = G.TYPES = G.TYPES || [];
 const E = Math.E, PI = Math.PI;
@@ -53,8 +54,8 @@ make(lvl) {
     o = pick([{ q: R`\frac{1}{1+${k * k}x^2}`, f: x => 1 / (1 + k * k * x * x), Fn: x => Math.atan(k * x) / k, Ft: R`\frac{\arctan ${k}x}{${k}}`, fu: u => Math.atan(u), fut: R`\arctan u`, lin: `${k}x`, a: k },
       { q: R`\frac{1}{\sqrt{${k * k}-x^2}}`, f: x => 1 / Math.sqrt(k * k - x * x), Fn: x => Math.asin(x / k), Ft: R`\arcsin\frac{x}{${k}}`, fu: u => Math.asin(u), fut: R`\arcsin u`, lin: R`\frac{x}{${k}}`, a: 1 / k, at: R`\frac{1}{${k}}`, dom: [-0.8, -0.3, 0.2, 0.6, 0.9].map(t => t * k), ud: [-0.7, -0.2, 0.3, 0.8] }]); }
   const lin = o.lin || L, aa = o.a !== undefined ? o.a : a, at = o.at || String(aa);
-  return ind(o.q, o.Fn, o.Ft, o.f, [{ p: R`Fes el canvi $u=${lin}$. Quant val $du$?`, a: C(R`$du=${at}\,dx$`, [R`$du=dx$`, R`$du=${lin}\,dx$`]) },
-    { p: R`La integral queda $\frac{1}{${at}}\int(\ldots)\,du$. Quina és la primitiva en funció de $u$ (sense el factor)?`, a: A(o.fu, o.fut, { v: 'u', dom: o.ud || [0.4, 1.1, 1.9, 2.7] }) }], R`Amb $u=${lin}$: $$\int ${o.q}\,dx=${o.Ft}+C.$$`, { dom: o.dom, a: o.dom ? o.dom[0] : -0.5, b: o.dom ? o.dom[3] : 1 });
+  return ind(o.q, o.Fn, o.Ft, o.f, [{ p: R`Fes el canvi $u=${lin}$. Quant val $du$?`, a: C(R`$du=${at}\,dx$`, [R`$du=dx$`, R`$du=(${lin})\,dx$`]) },
+    { p: R`Després del canvi queda una integral immediata en $u$ (llevat d'una constant). Quina és la seva primitiva, sense la constant multiplicativa?`, a: A(o.fu, o.fut, { v: 'u', dom: o.ud || [0.4, 1.1, 1.9, 2.7] }) }], R`Amb $u=${lin}$: $$\int ${o.q}\,dx=${o.Ft}+C.$$`, { dom: o.dom, a: o.dom ? o.dom[0] : -0.5, b: o.dom ? o.dom[3] : 1 });
 } });
 
 /* 3. Canvi de variable */
@@ -79,7 +80,7 @@ make(lvl) {
 } });
 
 /* 4. Per parts */
-T.push({ id: 'i-parts', page: 'int', name: 'Integració per parts', desc: '$\\int u\\,dv=uv-\\int v\\,du$ (ALPES).',
+T.push({ id: 'i-parts', page: 'int', name: 'Integració per parts', desc: '$\\int u\\,dv=uv-\\int v\\,du$ ([[ALPES]]).',
 make(lvl) {
   const a = ri(2, 4);
   let o;
@@ -94,7 +95,7 @@ make(lvl) {
     o = pick([{ q: R`e^{${a}x}\sin ${b}x`.replace(' 1x', ' x'), f: x => Math.exp(a * x) * Math.sin(b * x), Fn: x => Math.exp(a * x) * (a * Math.sin(b * x) - b * Math.cos(b * x)) / (a * a + b * b), Ft: R`\frac{e^{${a}x}(${a}\sin ${b}x-${b}\cos ${b}x)}{${a * a + b * b}}`.replace(/ 1x/g, ' x').replace('-1\\cos', '-\\cos'), u: R`\sin ${b}x`.replace(' 1x', ' x'), dv: `e^{${a}x}dx`, uvF: x => Math.sin(b * x) * Math.exp(a * x) / a, uvT: R`\frac{e^{${a}x}\sin ${b}x}{${a}}`.replace(' 1x', ' x'), w: [R`u=e^{${a}x}\sin ${b}x,\ dv=dx`.replace(' 1x', ' x'), R`u=1,\ dv=e^{${a}x}\sin ${b}x\,dx`.replace(' 1x', ' x')], cyc: true },
       { q: R`\arctan x`, f: Math.atan, Fn: x => x * Math.atan(x) - Math.log(1 + x * x) / 2, Ft: R`x\arctan x-\frac{1}{2}\ln(1+x^2)`, u: R`\arctan x`, dv: 'dx', uvF: x => x * Math.atan(x), uvT: R`x\arctan x`, w: [R`u=1,\ dv=\arctan x\,dx`, R`u=x,\ dv=\frac{dx}{1+x^2}`] },
       { q: R`x^2\sin x`, f: x => x * x * Math.sin(x), Fn: x => -x * x * Math.cos(x) + 2 * x * Math.sin(x) + 2 * Math.cos(x), Ft: R`-x^2\cos x+2x\sin x+2\cos x`, u: 'x^2', dv: R`\sin x\,dx`, uvF: x => -x * x * Math.cos(x), uvT: R`-x^2\cos x`, w: [R`u=\sin x,\ dv=x^2dx`, R`u=x^2\sin x,\ dv=dx`] }]); }
-  return ind(o.q, o.Fn, o.Ft, o.f, [{ p: 'Tria $u$ i $dv$.', a: C(R`$u=${o.u},\ dv=${o.dv}$`, o.w.map(w => `$${w}$`), ['La nova integral queda més difícil.', 'Llavors no hi guanyes res.']), h: ['Regla ALPES: Arcs, Logaritmes, Potències, Exponencials, Sinus. El primer que aparegui és $u$.'] },
+  return ind(o.q, o.Fn, o.Ft, o.f, [{ p: 'Tria $u$ i $dv$.', a: C(R`$u=${o.u},\ dv=${o.dv}$`, o.w.map(w => `$${w}$`), ['La nova integral queda més difícil.', 'Llavors no hi guanyes res.']), h: ['Regla [[ALPES]]: Arcs, Logaritmes, Potències, Exponencials, Sinus. El primer que aparegui és $u$.'] },
     { p: R`Calcula el terme $uv$.`, a: F(o.uvF, o.uvT, { dom: o.dom }) },
     ...(o.cyc ? [{ p: R`Aplicant-la dues vegades torna a sortir la integral $I$ de l'enunciat. Què fas?`, a: C('Aïllar $I$ de l\'equació', ['Tornar a integrar per parts', 'Canviar de variable'], ['Entraries en un bucle.', '']) }] : [])],
     R`$$\int ${o.q}\,dx=${o.Ft}+C.$$`, { dom: o.dom, a: o.dom ? 0.5 : 0, b: o.dom ? 3 : 2 });
@@ -109,13 +110,13 @@ make(lvl) {
     const Aa = (p * a + qq) / (a - b), Bb = (p * b + qq) / (b - a);
     const m = Math.max(a, b), dom = [0.4, 0.9, 1.6, 2.5, 4].map(t => m + t);
     const num = lvl === 1 ? '1' : poly([p, qq]);
-    const q = R`\frac{${num}}{(${xm(a)})(${xm(b)})}`;
+    const q = R`\frac{${num}}{${fac(a)}${fac(b)}}`;
     const Ft = sum([[p * a + qq, a - b, R`\ln|${xm(a)}|`], [p * b + qq, b - a, R`\ln|${xm(b)}|`]]);
     if (p * a + qq === 0 || p * b + qq === 0) return this.make(lvl);
     return ind(q, x => Aa * Math.log(Math.abs(x - a)) + Bb * Math.log(Math.abs(x - b)), Ft, x => (p * x + qq) / ((x - a) * (x - b)),
-      [{ p: R`Descompon: $\frac{${num}}{(${xm(a)})(${xm(b)})}=\frac{A}{${xm(a)}}+\frac{B}{${xm(b)}}$. Quant val $A$?`, a: N(Aa, fr(p * a + qq, a - b)), h: [R`Multiplica per $(${xm(a)})$ i fes $x=${a}$.`] },
+      [{ p: R`Descompon: $${q}=\frac{A}{${xm(a)}}+\frac{B}{${xm(b)}}$. Quant val $A$?`, a: N(Aa, fr(p * a + qq, a - b)), h: [R`Multiplica per $${fac(a)}$ i fes $x=${a}$.`] },
         { p: 'Quant val $B$?', a: N(Bb, fr(p * b + qq, b - a)) }],
-      R`$$\frac{${num}}{(${xm(a)})(${xm(b)})}=\frac{${fr(p * a + qq, a - b)}}{${xm(a)}}+\frac{${fr(p * b + qq, b - a)}}{${xm(b)}}\ \Rightarrow\ \int=${Ft}+C.$$`, { dom, a: dom[0], b: dom[3] });
+      R`Amb $A=${fr(p * a + qq, a - b)}$ i $B=${fr(p * b + qq, b - a)}$: $$\int ${q}\,dx=${Ft}+C.$$`, { dom, a: dom[0], b: dom[3] });
   }
   if (Math.random() < 0.5) {
     const p = nz(-3, 3), k = ri(1, 4), qq = p * p + k * k;
@@ -144,7 +145,7 @@ make(lvl) {
     o = pick([{ q: R`\int_0^{\pi/2}(${sum([[p, 1, R`\sin x`], [q, 1, R`\cos x`]])})\,dx`, f: x => p * Math.sin(x) + q * Math.cos(x), Fn: x => -p * Math.cos(x) + q * Math.sin(x), Ft: sum([[-p, 1, R`\cos x`], [q, 1, R`\sin x`]]), a: 0, b: PI / 2, v: p + q, vt: String(p + q), at: '0', bt: R`\frac{\pi}{2}` },
       { q: R`\int_1^{e}\left(\frac{${p}}{x}${pm(q)}\right)dx`, f: x => p / x + q, Fn: x => p * Math.log(x) + q * x, Ft: sum([[p, 1, R`\ln x`], [q, 1, 'x']]), a: 1, b: E, v: p + q * (E - 1), vt: `${p}${pm(q)}(e-1)`, at: '1', bt: 'e' },
       { q: R`\int_0^{1}(${cf(p, 'e^{x}')}${pm(q)})\,dx`, f: x => p * Math.exp(x) + q, Fn: x => p * Math.exp(x) + q * x, Ft: sum([[p, 1, 'e^{x}'], [q, 1, 'x']]), a: 0, b: 1, v: p * (E - 1) + q, vt: `${p}(e-1)${pm(q)}`, at: '0', bt: '1' }]); }
-  else { const n = ri(1, 4);
+  else { const n = ri(2, 4);
     o = pick([{ q: R`\int_0^{1}x\,e^{x}\,dx`, f: x => x * Math.exp(x), Fn: x => (x - 1) * Math.exp(x), Ft: R`(x-1)e^{x}`, a: 0, b: 1, v: 1, vt: '1', at: '0', bt: '1' },
       { q: R`\int_1^{e}\ln x\,dx`, f: Math.log, Fn: x => x * Math.log(x) - x, Ft: R`x\ln x-x`, a: 1, b: E, v: 1, vt: '1', at: '1', bt: 'e' },
       { q: R`\int_0^{\pi}x\sin x\,dx`, f: x => x * Math.sin(x), Fn: x => Math.sin(x) - x * Math.cos(x), Ft: R`\sin x-x\cos x`, a: 0, b: PI, v: PI, vt: R`\pi`, at: '0', bt: R`\pi` },
@@ -169,7 +170,7 @@ make(lvl) {
     const line = [p + q, -p * q], v = (q - p) ** 3 / 6, d = [-1, p + q, -p * q];
     return { ask: 'Calcula l\'àrea de la regió tancada entre', q: R`y=x^2\quad\text{i}\quad y=${poly(line)}`, ans: N(v, fr((q - p) ** 3, 6)), fin: 'Quant val l\'àrea?', viz: { kind: 'int', f: x => (p + q) * x - p * q, g: x => x * x, a: p, b: q, def: true },
       steps: [{ p: R`Punts de tall: resol $x^2=${poly(line)}$. El més petit és $x=$`, a: N(p) }, { p: 'I el més gran?', a: N(q) },
-        { p: 'Entre els talls, quina corba queda per sobre?', a: C(R`$y=${poly(line)}$`, [R`$y=x^2$`], [R`Prova el punt mitjà, $x=${(p + q) / 2}$.`]) },
+        { p: 'Entre els talls, quina corba queda per sobre?', a: C(R`$y=${poly(line)}$`, [R`$y=x^2$`], [R`Prova el punt mitjà, $x=${dec((p + q) / 2)}$.`]) },
         { p: R`Troba una primitiva de (dalt $-$ baix).`, a: A(polyIntF(d), polyIntT(d)) }],
       sol: R`$$A=\int_{${p}}^{${q}}\big(${poly(line)}-x^2\big)\,dx=${fr((q - p) ** 3, 6)}.$$` };
   }
