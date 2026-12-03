@@ -9,9 +9,10 @@ const PR = ['lim', 'der', 'int', 'cx', 'mix'];
 const TOP = [['pr', 'Pràctica'], ['own', 'El meu exercici'], ['ex', 'Examen'], ['th', 'Teoria']];
 const LV = { 1: 'Fàcil', 2: 'Mitjà', 3: 'Difícil' };
 const ASK = { lim: 'Calcula el límit', der: 'Calcula la derivada', int: 'Calcula la integral', cx: 'Calcula la integral real fent servir variable complexa' };
-const HASH = { limits: 'lim', derivades: 'der', integrals: 'int', complexes: 'cx', mix: 'mix', propi: 'own', examen: 'ex', teoria: 'th' };
+const HASH = { inici: 'home', limits: 'lim', derivades: 'der', integrals: 'int', complexes: 'cx', mix: 'mix', propi: 'own', examen: 'ex', teoria: 'th' };
 const HASHOF = Object.fromEntries(Object.entries(HASH).map(([a, b]) => [b, a]));
-const types = p => G.TYPES.filter(t => t.page === p).sort((a, b) => (a.order || 0) - (b.order || 0));
+// els tipus amb prob:true (recta tangent, àrees) es reserven per a la futura secció «Problemes»
+const types = p => G.TYPES.filter(t => t.page === p && !t.prob).sort((a, b) => (a.order || 0) - (b.order || 0));
 const typeById = id => G.TYPES.find(t => t.id === id);
 
 /* ---------- render de matemàtiques ---------- */
@@ -57,17 +58,18 @@ function placeTip(g) { const t = g.querySelector('.tip'); if (!t) return; const 
   requestAnimationFrame(() => { const h = t.offsetHeight; if (r.bottom + 8 + h > innerHeight - 8) t.style.top = Math.max(8, r.top - h - 8) + 'px'; }); }
 
 /* ---------- estat ---------- */
-const st = { page: 'lim', sel: {}, lvl: {}, mix: ['lim', 'der', 'int'], mode: 'directe', stats: {}, tst: {}, side: true, th: true, kp: true, thSel: 'l-subst', scr: false, exam: { n: [4, 4, 2], pages: ['lim', 'der', 'int'], time: 0 }, ehist: [], own: { kind: 'der', f: '', a: '', b: '', side: 0 }, ohist: [], lastPr: 'lim', theme: 'auto' };
+const st = { page: 'lim', sel: {}, lvl: {}, mix: ['lim', 'der', 'int'], mode: 'directe', stats: {}, tst: {}, side: true, th: true, kp: true, thSel: 'l-subst', scr: false, exam: { n: [4, 4, 2], pages: ['lim', 'der', 'int'], time: 0 }, ehist: [], own: { kind: 'der', f: '', a: '', b: '', side: 0 }, ohist: [], lastPr: 'lim', theme: 'auto', prOpen: {} };
 for (const p of MATH) st.sel[p] = types(p).map(t => t.id);
 for (const p of Object.keys(PAGES)) { st.lvl[p] = 1; st.stats[p] = { ok: 0, help: 0, streak: 0 }; }
 try {
   const s = JSON.parse(localStorage.getItem('calc2') || '{}');
-  for (const k of ['page', 'mode', 'mix', 'side', 'th', 'kp', 'thSel', 'tst', 'scr', 'exam', 'ehist', 'own', 'ohist', 'lastPr', 'theme']) if (s[k] !== undefined) st[k] = s[k];
+  for (const k of ['page', 'mode', 'mix', 'side', 'th', 'kp', 'thSel', 'tst', 'scr', 'exam', 'ehist', 'own', 'ohist', 'lastPr', 'theme', 'prOpen']) if (s[k] !== undefined) st[k] = s[k];
   if (s.lvl) Object.assign(st.lvl, s.lvl); if (s.stats) Object.assign(st.stats, s.stats);
-  if (s.sel) for (const p in s.sel) st.sel[p] = s.sel[p].filter(id => typeById(id));
-  if (!typeById(st.thSel)) st.thSel = 'l-subst';
+  if (s.sel) for (const p in s.sel) st.sel[p] = s.sel[p].filter(id => typeById(id) && !typeById(id).prob);
+  if (!typeById(st.thSel) || typeById(st.thSel).prob) st.thSel = 'l-subst';
+  if (!['lim', 'der', 'prim', 'def'].includes(st.own.kind)) st.own.kind = 'der';
 } catch (e) {}
-const save = () => { try { localStorage.setItem('calc2', JSON.stringify({ page: st.page, mode: st.mode, mix: st.mix, lvl: st.lvl, stats: st.stats, sel: st.sel, side: st.side, th: st.th, kp: st.kp, thSel: st.thSel, tst: st.tst, scr: st.scr, exam: st.exam, ehist: st.ehist, own: st.own, ohist: st.ohist, lastPr: st.lastPr, theme: st.theme })); } catch (e) {} };
+const save = () => { try { localStorage.setItem('calc2', JSON.stringify({ page: st.page, mode: st.mode, mix: st.mix, lvl: st.lvl, stats: st.stats, sel: st.sel, side: st.side, th: st.th, kp: st.kp, thSel: st.thSel, tst: st.tst, scr: st.scr, exam: st.exam, ehist: st.ehist, own: st.own, ohist: st.ohist, lastPr: st.lastPr, theme: st.theme, prOpen: st.prOpen })); } catch (e) {} };
 if (!PR.includes(st.lastPr)) st.lastPr = 'lim';
 const cur = {};
 
@@ -114,7 +116,7 @@ function topic() {
   if (t && t !== 'lim') document.body.dataset.topic = t; else delete document.body.dataset.topic;
 }
 function layout() {
-  const exRun = st.page === 'ex' && EXM && !EXM.done, one = st.page === 'ex' && !exRun;
+  const exRun = st.page === 'ex' && EXM && !EXM.done, one = (st.page === 'ex' && !exRun) || st.page === 'home';
   const thp = st.page === 'th' || exRun;
   document.body.classList.toggle('thpage', thp);
   document.body.classList.toggle('onecol', one);
@@ -122,7 +124,9 @@ function layout() {
   document.body.classList.toggle('noth', !st.th && !thp);
 }
 function go(page) {
-  st.page = page; if (PR.includes(page)) st.lastPr = page; save(); renderTabs(); layout(); renderSide();
+  st.page = page; if (PR.includes(page)) st.lastPr = page; save(); renderTabs(); layout();
+  if (page === 'home') { $('#side').innerHTML = ''; $('#th').innerHTML = ''; topic(); renderHome(); return; }
+  renderSide();
   if (page === 'th') { renderTheoryPage(); $('#th').innerHTML = ''; topic(); return; }
   if (page === 'ex') { $('#th').innerHTML = ''; topic(); renderExamAll(); return; }
   if (!cur[page]) newEx(page);
@@ -132,11 +136,25 @@ function go(page) {
 const refresh = () => { renderEx(); renderTheory(); };
 const foldBtn = (w, lab) => `<button class="fold" data-toggle="${w}" title="Amaga aquesta columna (Alt+${w === 'th' ? 'T' : 'L'})" aria-label="${lab}">${w === 'th' ? '»' : '«'}</button>`;
 
+/* ---------- pantalla d'entrada ---------- */
+function renderHome() {
+  const done = PR.reduce((a, p) => a + (st.stats[p] ? st.stats[p].ok + st.stats[p].help : 0), 0);
+  const card = (href, cls, title, txt, extra = '') => `<a class="hcard ${cls}" href="${href}"><h3>${title}</h3><p>${txt}</p>${extra}</a>`;
+  $('#ex').innerHTML = `<section class="home"><h2>Què vols fer?</h2><p class="lead">Tria una opció. Sempre pots canviar-la amb les pestanyes de dalt.</p><div class="hgrid">
+    <div class="hcard hpr"><h3>Pràctica</h3><p>Exercicis generats a l'atzar, sempre diferents. Tries els tipus i el nivell, i els resols directament o pas a pas amb pistes, amb la teoria al costat.</p>
+      <div class="hchips">${PR.map(k => `<a href="#${HASHOF[k]}" data-p="${k}">${PAGES[k]}</a>`).join('')}</div>${done ? `<p class="hnote">Portes ${done} exercici${done === 1 ? '' : 's'} resolt${done === 1 ? '' : 's'}.</p>` : ''}</div>
+    ${card('#propi', 'hown', 'El meu exercici', 'Escriu el teu propi límit, derivada, primitiva o integral definida i resol-lo amb la mateixa ajuda: pas a pas, pistes, correcció i teoria.')}
+    ${card('#examen', 'hex', 'Examen', "Una prova de 5, 10 o 15 exercicis (o els que triïs), sense pistes i amb temps opcional. En lliurar-la, nota i correcció detallada.")}
+    ${card('#teoria', 'hth', 'Teoria', "L'explicació de cada tipus d'exercici, amb una figura interactiva, la demostració pas a pas i un exemple resolt.")}
+  </div></section>`;
+}
+
 /* ---------- barra lateral ---------- */
 const tstat = id => { const s = st.tst[id]; return s && s.n ? `<span class="tst" title="Resolts sense ajuda / resolts en total">${s.ok}/${s.n}</span>` : ''; };
 const railBtn = (which, label) => `<button class="rail" data-toggle="${which}" title="Mostra: ${label}" aria-label="Mostra: ${label}"><span>${label}</span></button>`;
 function renderSide() {
   const p = st.page, S = st.stats[p];
+  if (p === 'home') { $('#side').innerHTML = ''; return; }
   if (p === 'th') { renderTheoryIndex(); return; }
   if (p === 'ex') { renderExamSide(); return; }
   if (p === 'own') { renderOwnSide(); return; }
@@ -221,7 +239,7 @@ function renderEx() {
   const ex = cur[st.page], P = $('#ex');
   answerCbs = [];
   topic();
-  if (!ex) { P.innerHTML = st.page === 'own' ? `<div class="empty"><b>Proposa el teu exercici</b><br>Tria a l'esquerra si és un límit, una derivada, una integral o una recta tangent, escriu la funció i prem «Crea l'exercici». El resoldràs igual que els aleatoris: resposta directa o pas a pas, amb la teoria al costat.</div>` : `<div class="empty">Marca almenys un tipus d'exercici${st.side ? ' a l\'esquerra' : ' (obre la columna «Tipus»)'}.</div>`; return; }
+  if (!ex) { P.innerHTML = st.page === 'own' ? `<div class="empty"><b>Proposa el teu exercici</b><br>Tria a l'esquerra si és un límit, una derivada, una primitiva o una integral definida, escriu la funció i prem «Crea l'exercici». El resoldràs igual que els aleatoris: resposta directa o pas a pas, amb la teoria al costat.</div>` : `<div class="empty">Marca almenys un tipus d'exercici${st.side ? ' a l\'esquerra' : ' (obre la columna «Tipus»)'}.</div>`; return; }
   const r = ex.run;
   let body = '';
   if (st.mode === 'directe') {
@@ -317,8 +335,10 @@ $('#ex').addEventListener('click', e => {
 function theoryBlock(box, T, viz, ctx) {
   const th = G.THEORY[T.id] || { idea: '', dem: [] };
   let demI = 1;
-  box.insertAdjacentHTML('beforeend', `<div class="idea">${md(th.idea)}</div><div class="figbox"></div>
+  const pm = (G.PRIMER || {})[T.page];
+  box.insertAdjacentHTML('beforeend', `${pm ? `<details class="primer" ${st.prOpen && st.prOpen[T.page] ? 'open' : ''} data-pm="${T.page}"><summary>${pm.title}</summary><div class="pmb">${md(pm.body)}</div></details>` : ''}<div class="idea">${md(th.idea)}</div><div class="figbox"></div>
     ${th.dem.length ? `<section class="dem"><h3>Demostració pas a pas</h3><ol></ol><div class="tools"><button data-d="n">Següent pas</button><button data-d="a">Mostra-ho tot</button><button data-d="r">Torna a començar</button></div></section>` : ''}`);
+  const pd = box.querySelector('details.primer'); if (pd) pd.addEventListener('toggle', () => { st.prOpen = st.prOpen || {}; st.prOpen[pd.dataset.pm] = pd.open; save(); });
   const ol = box.querySelector('.dem ol');
   const draw = () => { if (!ol) return; ol.innerHTML = th.dem.slice(0, demI).map((d, i) => `<li class="${i === demI - 1 ? 'new' : ''}">${md(d)}</li>`).join(''); box.querySelector('[data-d=n]').disabled = demI >= th.dem.length; };
   draw();
@@ -327,7 +347,7 @@ function theoryBlock(box, T, viz, ctx) {
 }
 function renderTheory() {
   const B = $('#th');
-  if (st.page === 'th') { B.innerHTML = ''; return; }
+  if (st.page === 'th' || st.page === 'home') { B.innerHTML = ''; return; }
   if (!st.th) { B.innerHTML = railBtn('th', 'Teoria'); return; }
   const ex = cur[st.page];
   if (!ex) { B.innerHTML = `<div class="phead"><h2>${st.page === 'own' ? 'Què en faré' : 'Teoria'}</h2>${foldBtn('th', 'Amaga la teoria')}</div>` + (st.page === 'own' ? md(OGUIDE) : ''); return; }
@@ -389,20 +409,18 @@ function redrawScratch(root, ex, focus) {
 }
 
 /* ---------- el meu exercici ---------- */
-const OK = { lim: 'Límit', der: 'Derivada', prim: 'Primitiva', def: 'Integral definida', tan: 'Recta tangent' };
+const OK = { lim: 'Límit', der: 'Derivada', prim: 'Primitiva', def: 'Integral definida' };
 const OEX = [
   { kind: 'lim', f: '\\frac{\\sin(3x)}{x}', a: '0', label: '\\lim_{x\\to0}\\frac{\\sin 3x}{x}' },
   { kind: 'lim', f: '\\left(1+\\frac{2}{x}\\right)^{x}', a: '\\infty', label: '\\lim_{x\\to\\infty}\\left(1+\\frac{2}{x}\\right)^{x}' },
   { kind: 'der', f: 'x^2e^{\\sin x}', label: '\\left(x^2e^{\\sin x}\\right)\'' },
   { kind: 'prim', f: 'x\\cos x', label: '\\int x\\cos x\\,dx' },
-  { kind: 'def', f: '\\frac{1}{x^2+1}', a: '-\\infty', b: '\\infty', label: '\\int_{-\\infty}^{\\infty}\\frac{dx}{x^2+1}' },
-  { kind: 'tan', f: '\\ln x', a: '1', label: '\\text{tangent a }\\ln x\\text{ en }x=1' }];
+  { kind: 'def', f: '\\frac{1}{x^2+1}', a: '-\\infty', b: '\\infty', label: '\\int_{-\\infty}^{\\infty}\\frac{dx}{x^2+1}' }];
 const OGUIDE = `<ul class="oguide">
   <li><b>Límit:</b> detecto la forma ($\\frac00$, $\\frac\\infty\\infty$, $\\frac k0$, $\\infty-\\infty$, $0\\cdot\\infty$, $1^\\infty$) i et proposo la tècnica.</li>
   <li><b>Derivada:</b> reconec les regles que calen (suma, producte, quocient, cadena) i et guio regla a regla.</li>
   <li><b>Primitiva:</b> et suggereixo el mètode; la teva resposta es comprova derivant-la.</li>
-  <li><b>Integral definida o impròpia:</b> en calculo el valor, exacte si el reconec.</li>
-  <li><b>Recta tangent:</b> punt, pendent i equació.</li></ul>
+  <li><b>Integral definida o impròpia:</b> en calculo el valor, exacte si el reconec.</li></ul>
   <p class="oguide">Quan creïs l'exercici, aquí hi apareixerà la teoria corresponent.</p>`;
 const ofield = (id, label, ph) => `<label class="ofl" for="${id}">${label}</label><math-field id="${id}" class="mf of" default-mode="math" smart-fence math-virtual-keyboard-policy="manual" placeholder="${ph || ''}"></math-field>`;
 function renderOwnSide() {
@@ -418,7 +436,7 @@ function renderOwnSide() {
     <p class="note ohint">Variable $x$. Pots escriure <kbd>pi</kbd>, <kbd>e</kbd>, <kbd>infty</kbd> (∞) i fer servir el teclat de botons de l'exercici.</p>
     <button class="btn big" id="ocreate">Crea l'exercici</button><p class="fb no" id="ofb" aria-live="polite"></p>
     <h3>Exemples</h3><div class="ix">${OEX.map((e, i) => `<button data-oex="${i}">${texHTML(e.label, false)}</button>`).join('')}</div>
-    ${st.ohist.length ? `<h3>Els teus últims exercicis</h3><div class="ix">${st.ohist.map((h, i) => `<button data-oh="${i}">${OK[h.kind]}: ${texHTML(h.f, false)}</button>`).join('')}</div>` : ''}`;
+    ${st.ohist.filter(h => OK[h.kind]).length ? `<h3>Els teus últims exercicis</h3><div class="ix">${st.ohist.map((h, i) => !OK[h.kind] ? '' : `<button data-oh="${i}">${OK[h.kind]}: ${texHTML(h.f, false)}</button>`).join('')}</div>` : ''}`;
   tx(S);
   S.querySelectorAll('math-field.of').forEach(mf => {
     const key = mf.id.slice(3); mf.mathVirtualKeyboardPolicy = 'manual'; mf.value = o[key] || '';
@@ -547,7 +565,7 @@ $('#ex').addEventListener('change', e => {
 
 /* ---------- inici ---------- */
 document.addEventListener('keydown', e => {
-  if (!e.altKey || st.page === 'th' || st.page === 'ex') return;
+  if (!e.altKey || st.page === 'th' || st.page === 'ex' || st.page === 'home') return;
   if (e.code === 'KeyN') { e.preventDefault(); if (st.page === 'own') { const f = document.getElementById('of-f'); if (f) f.focus(); return; } newEx(st.page); refresh(); }
   if (e.code === 'KeyP') { e.preventDefault(); st.mode = st.mode === 'pas' ? 'directe' : 'pas'; save(); renderEx(); }
   if (e.code === 'KeyE') { e.preventDefault(); st.scr = !st.scr; save(); renderEx(); }
@@ -556,5 +574,6 @@ document.addEventListener('keydown', e => {
 });
 addEventListener('hashchange', () => { const p = HASH[location.hash.slice(1)]; if (p && p !== st.page) go(p); });
 G.UI = { tx, md, texHTML, cur: () => cur[st.page] };
-const h0 = HASH[location.hash.slice(1)]; go(h0 || st.page);
+// en entrar sense adreça concreta, es mostra la pantalla per triar
+const h0 = HASH[location.hash.slice(1)]; go(h0 || 'home');
 })(window);

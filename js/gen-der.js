@@ -162,7 +162,7 @@ make(lvl) {
 } });
 
 /* 9. Recta tangent */
-T.push({ id: 'd-tang', page: 'der', name: 'Recta tangent', desc: '$y=f(a)+f\'(a)(x-a)$.',
+T.push({ id: 'd-tang', page: 'der', prob: true, name: 'Recta tangent', desc: '$y=f(a)+f\'(a)(x-a)$.',
 make(lvl) {
   let o;
   if (lvl === 1) { const c = [nz(-2, 2), ri(-3, 3), ri(-4, 4), ri(-4, 4)], x0 = ri(-2, 2), f = polyF(c), d = polyF([3 * c[0], 2 * c[1], c[2]]);

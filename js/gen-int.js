@@ -157,7 +157,7 @@ make(lvl) {
 } });
 
 /* 7. Àrees */
-T.push({ id: 'i-area', page: 'int', name: 'Àrea entre corbes', desc: 'Talls, quina va per sobre i $\\int(\\text{dalt}-\\text{baix})$.',
+T.push({ id: 'i-area', page: 'int', prob: true, name: 'Àrea entre corbes', desc: 'Talls, quina va per sobre i $\\int(\\text{dalt}-\\text{baix})$.',
 make(lvl) {
   if (lvl === 1) { let a, b; do { a = ri(-3, 2); b = ri(-1, 4); } while (b <= a);
     const c = [-1, a + b, -a * b], v = (b - a) ** 3 / 6;

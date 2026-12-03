@@ -2,24 +2,27 @@
 
 Eina web (per a ordinador) per practicar càlcul amb **exercicis generats a l'atzar**.
 
+- **Pantalla d'inici** per triar què vols fer (Pràctica, El meu exercici, Examen o Teoria), amb una explicació breu de cada opció.
 - **Pàgines**: Pràctica (amb els temes Límits · Derivades · Integrals · Integrals complexes · Mix) · El meu exercici · Examen · Teoria. Cada tema té el seu color.
 - **Mode clar i fosc** (botó a la capçalera; es recorda l'elecció).
 - **Tipus i dificultat**: a cada pàgina tries quins tipus surten i el nivell (fàcil, mitjà, difícil).
   - Límits: substitució, racionals a l'infinit, 0/0 amb polinomis, conjugat, k/0 i laterals, trigonomètrics, 1^∞, L'Hôpital.
-  - Derivades: potències, producte, quocient, cadena, trigonomètriques i inverses, exponencials i logaritmes, derivació logarítmica, implícita, recta tangent.
-  - Integrals: immediates, composicions lineals, canvi de variable, per parts, racionals, definides, àrees, teorema fonamental.
+  - Derivades: potències, producte, quocient, cadena, trigonomètriques i inverses, exponencials i logaritmes, derivació logarítmica, implícita.
+  - Integrals: immediates, composicions lineals, canvi de variable, per parts, racionals, definides, teorema fonamental.
   - Integrals complexes (ordenades per dificultat): circumferència unitat, semicercle («sunrise»), lema de Jordan, indentació, sector, forat de pany («Pacman»), rectangle, Fresnel.
 - **Resposta**: editor visual MathLive (fraccions, exponents i arrels com al paper) amb teclat de botons o el teclat de l'ordinador. Es comprova numèricament: s'accepta qualsevol expressió equivalent.
 - **Pas a pas** amb pistes graduals; la solució només es mostra si la demanes.
 - **Correcció visible**: missatge de correcte / gairebé / incorrecte amb la resposta que has escrit; en encertar, la teva resposta i la forma de referència.
 - **Dreceres**: Enter comprova · Alt+N nou exercici · Alt+P directe / pas a pas · Alt+E esborrany · Alt+T teoria · Alt+L llista de tipus. El botó «?» al costat del camp explica com s'escriu.
-- **El meu exercici**: l'alumne escriu el seu propi límit, derivada, primitiva, integral definida (o impròpia) o recta tangent i el treballa igual que els aleatoris: detecció de la forma o del mètode, pas a pas amb pistes, comprovació de la resposta i teoria associada.
+- **El meu exercici**: l'alumne escriu el seu propi límit, derivada, primitiva, o integral definida (o impròpia) i el treballa igual que els aleatoris: detecció de la forma o del mètode, pas a pas amb pistes, comprovació de la resposta i teoria associada.
 - **Esborrany** plegable sota cada exercici (línies amb el mateix editor, no es corregeix).
 - **Mode examen**: 5, 10 o 15 exercicis (o els que vulguis), triant quants són fàcils, mitjans i difícils, de quins temes i amb temps límit opcional. Sense pistes; nota i correcció detallada en lliurar, i historial dels últims exàmens.
 - **Glossari**: els termes tècnics de la teoria tenen un «?» amb una definició breu en passar-hi el ratolí (p. ex. ALPES, residu, tall de branca).
 - **Pàgina de Teoria** amb l'índex de tots els tipus, la teoria i la demostració de cadascun, un exemple resolt (fàcil, mitjà o difícil) i un botó per practicar-lo.
 - Les columnes de tipus i de teoria es poden plegar; el teclat de botons es pot amagar. Correcció amb avisos de «només falla el signe» o «falta un factor constant», i recompte d'encerts per tipus.
 - **Teoria interactiva** al costat: explicació, figura amb controls lliscants (zoom de límits, secant→tangent, sumes de Riemann, funció àrea, contorns al pla complex amb R i ε) i demostració pas a pas.
+
+La recta tangent i les àrees entre corbes es reserven per a una futura secció de «Problemes» (els generadors són al codi amb `prob: true`).
 
 ## Estructura
 - `index.html` — pàgina i estils.

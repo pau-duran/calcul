@@ -37,7 +37,20 @@ kbd{font:500 12px "IBM Plex Mono",monospace;border:1px solid var(--line);border-
 <style>
 .top{background:var(--deep);color:#f2faf8;background-image:linear-gradient(#ffffff10 1px,transparent 1px),linear-gradient(90deg,#ffffff10 1px,transparent 1px);background-size:22px 22px;padding:12px 32px 0}
 .top .row{display:flex;align-items:center;gap:18px}
-.top h1{font-size:28px;padding-bottom:10px}.top .stamp{margin-bottom:10px}
+.top h1{font-size:28px;padding-bottom:10px}.home-link{color:inherit;text-decoration:none}
+.home{padding:18px 0 10px}.home h2{font-size:34px}.home .lead{color:var(--mute);margin:4px 0 20px}
+.hgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.hcard{display:block;border:1px solid var(--line);border-radius:14px;padding:18px 20px;color:var(--ink);text-decoration:none;background:var(--bg);border-top:4px solid var(--hc,var(--c-lim));transition:border-color .15s,transform .15s}
+a.hcard:hover{border-color:var(--hc,var(--c-lim));transform:translateY(-2px)}
+.hcard h3{font-size:22px;margin-bottom:6px}.hcard p{margin:0;color:var(--mute);font-size:15px}
+.hpr{grid-column:1/-1;background:var(--card)}.hown{--hc:var(--c-der)}.hex{--hc:var(--acc)}.hth{--hc:var(--c-int)}
+.hchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.hchips a{--c:var(--c-lim);display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-decoration:none;font-weight:500}
+.hchips a::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}.hchips a:hover{border-color:var(--c)}
+.hchips a[data-p=der]{--c:var(--c-der)}.hchips a[data-p=int]{--c:var(--c-int)}.hchips a[data-p=cx]{--c:var(--c-cx)}
+.hchips a[data-p=mix]::before{background:conic-gradient(var(--c-lim) 0 25%,var(--c-der) 0 50%,var(--c-int) 0 75%,var(--c-cx) 0)}
+.hnote{margin-top:12px!important;font-size:13.5px!important}
+.hcard.hpr{border-top-color:var(--c-lim)}.top .stamp{margin-bottom:10px}
 .stamp{font:500 13px "IBM Plex Mono",monospace;color:#a7d8d1;border:1px solid #ffffff38;border-radius:4px;padding:1px 8px}
 nav#tabs{display:flex;gap:4px;margin-left:24px;align-self:flex-end;flex:1}nav#tabs a{white-space:nowrap}
 nav#tabs a{color:#cfe8e4;text-decoration:none;font-weight:500;padding:10px 18px;border-radius:8px 8px 0 0}
@@ -52,7 +65,7 @@ nav#tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
 #sub a[aria-current=page]{background:var(--c);border-color:var(--c);color:var(--bg)}#sub a[aria-current=page]::before{background:var(--bg)}
 </style>
 <header class="top">
-  <div class="row"><h1>Càlcul</h1><span class="stamp">Pau Duran</span><nav id="tabs" aria-label="Pàgines"></nav><button class="thm" id="theme" title="Mode clar / fosc" aria-label="Canvia entre mode clar i fosc">☾</button></div>
+  <div class="row"><h1><a href="#inici" class="home-link" title="Pantalla d'inici">Càlcul</a></h1><span class="stamp">Pau Duran</span><nav id="tabs" aria-label="Pàgines"></nav><button class="thm" id="theme" title="Mode clar / fosc" aria-label="Canvia entre mode clar i fosc">☾</button></div>
 </header>
 <nav id="sub" aria-label="Temes de pràctica" hidden></nav>
 
@@ -62,7 +75,7 @@ body.noside main{--cs:40px}body.noth main{--ct:40px}
 body.noside.noth main{grid-template-columns:40px minmax(0,980px) 40px;justify-content:center}
 body.thpage main{grid-template-columns:260px minmax(0,900px);justify-content:center}body.thpage #th{display:none}
 body.onecol main{grid-template-columns:minmax(0,900px);justify-content:center}body.onecol #side,body.onecol #th{display:none}
-.okinds{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:12px}.okinds button{grid-column:span 2;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 4px;font-size:13px;white-space:nowrap}.okinds button:nth-child(n+4){grid-column:span 3}.okinds button[aria-pressed=true]{background:var(--mat);border-color:var(--mat);color:var(--onmat)}
+.okinds{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:12px}.okinds button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 4px;font-size:13px;white-space:nowrap}.okinds button[aria-pressed=true]{background:var(--mat);border-color:var(--mat);color:var(--onmat)}
 .ofl{display:block;font-size:13.5px;color:var(--mute);margin:10px 0 4px}math-field.of{display:block;width:100%;font-size:19px;min-height:44px}.oside{margin-top:6px}.oside button{font-size:12.5px;padding:5px 8px}
 .hbtns{display:flex;gap:8px;align-items:center}.tg{white-space:nowrap;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 12px;font-size:14px;color:var(--mute)}.tg[aria-pressed=true]{border-color:var(--mat);color:var(--mat)}
 .scr{margin:0 22px 16px;border:1px dashed var(--line);border-radius:12px;padding:10px 12px;background:color-mix(in srgb,var(--card) 60%,var(--bg))}.scrh{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}.scrh small{color:var(--mute);font-size:12.5px}.scrh .sp{flex:1}.scrh button{border:0;background:none;color:var(--mat);font-size:13.5px;text-decoration:underline;padding:0 2px}
@@ -163,6 +176,10 @@ math-field.mf.good{border-color:var(--ok)}math-field.mf.bad{border-color:var(--b
 
 <style>
 #th h2{font-size:22px}
+.primer{border:1px solid var(--line);border-left:4px solid var(--mat);border-radius:10px;background:var(--card);margin:4px 0 12px;padding:0 14px}
+.primer summary{cursor:pointer;padding:9px 0;font-weight:600;font-size:14.5px;color:var(--mat)}
+.pmb{font-size:14.5px;line-height:1.55;padding-bottom:8px}.pmb p{margin:6px 0}.pmb ul{margin:4px 0 8px;padding-left:20px}.pmb li{margin:3px 0}
+.idea p{margin:0 0 8px}
 .oguide{font-size:14.5px;color:var(--mute)}.oguide li{margin:6px 0}.oguide b{color:var(--ink)}
 .more{font-size:14px;margin:14px 0 0}.more a{color:var(--mat)}
 .tpage .fig{max-width:540px;margin-left:auto;margin-right:auto}
