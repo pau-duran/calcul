@@ -58,8 +58,8 @@ function figLim(box, v) {
   const L = typeof v.L === 'number' && isFinite(v.L) ? v.L : null;
   function draw() {
     let x0, x1, xs;
-    if (inf) { const X = 10 ** +sl.value; const sg = v.a > 0 ? 1 : -1; x0 = sg > 0 ? 0 : -X; x1 = sg > 0 ? X : 0; out.textContent = (sg > 0 ? '' : '−') + fmt(X, 0); xs = [1, 2, 3, 4].map(k => sg * 10 ** k).concat([sg * 1e5]); }
-    else { const d = 10 ** +sl.value; x0 = v.side === 1 ? v.a : v.a - d; x1 = v.a + d; out.textContent = fmt(d, 4); xs = [d, d / 10, d / 100, d / 1000].map(t => v.a + t).concat(v.side === 1 ? [] : [d, d / 10, d / 100, d / 1000].map(t => v.a - t)); }
+    if (inf) { const X = 10 ** +sl.value; const sg = v.a > 0 ? 1 : -1; x0 = sg > 0 ? 0 : -X; x1 = sg > 0 ? X : 0; out.textContent = (sg > 0 ? '' : '−') + fmt(X, 0); xs = [2, 3, 4, 5].map(k => sg * 10 ** k); }
+    else { const d = 10 ** +sl.value; x0 = v.side === 1 ? v.a : v.a - d; x1 = v.a + d; out.textContent = fmt(d, 4); xs = v.side === 1 ? [d, d / 10, d / 100, d / 1000].map(t => v.a + t) : [d / 10, d / 1000].map(t => v.a + t).concat([d / 10, d / 1000].map(t => v.a - t)); }
     const [y0, y1] = autoY([v.f], x0, x1, L !== null ? [L] : []);
     const S = scale(x0, x1, y0, y1);
     let s = axes(S);

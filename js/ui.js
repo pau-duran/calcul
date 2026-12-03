@@ -58,18 +58,19 @@ function placeTip(g) { const t = g.querySelector('.tip'); if (!t) return; const 
   requestAnimationFrame(() => { const h = t.offsetHeight; if (r.bottom + 8 + h > innerHeight - 8) t.style.top = Math.max(8, r.top - h - 8) + 'px'; }); }
 
 /* ---------- estat ---------- */
-const st = { page: 'lim', sel: {}, lvl: {}, mix: ['lim', 'der', 'int'], mode: 'directe', stats: {}, tst: {}, side: true, th: true, kp: true, thSel: 'l-subst', scr: false, exam: { n: [4, 4, 2], pages: ['lim', 'der', 'int'], time: 0 }, ehist: [], own: { kind: 'der', f: '', a: '', b: '', side: 0 }, ohist: [], lastPr: 'lim', theme: 'auto', prOpen: {} };
+const st = { page: 'lim', sel: {}, lvl: {}, mix: ['lim', 'der', 'int'], mode: 'directe', stats: {}, tst: {}, side: true, th: true, kp: false, thSel: 'l-subst', scr: false, exam: { n: [4, 4, 2], pages: ['lim', 'der', 'int'], time: 0 }, ehist: [], own: { kind: 'der', f: '', a: '', b: '', side: 0 }, ohist: [], lastPr: 'lim', theme: 'auto', prOpen: {} };
 for (const p of MATH) st.sel[p] = types(p).map(t => t.id);
 for (const p of Object.keys(PAGES)) { st.lvl[p] = 1; st.stats[p] = { ok: 0, help: 0, streak: 0 }; }
 try {
   const s = JSON.parse(localStorage.getItem('calc2') || '{}');
-  for (const k of ['page', 'mode', 'mix', 'side', 'th', 'kp', 'thSel', 'tst', 'scr', 'exam', 'ehist', 'own', 'ohist', 'lastPr', 'theme', 'prOpen']) if (s[k] !== undefined) st[k] = s[k];
+  for (const k of ['page', 'mode', 'mix', 'side', 'th', 'thSel', 'tst', 'scr', 'exam', 'ehist', 'own', 'ohist', 'lastPr', 'theme', 'prOpen']) if (s[k] !== undefined) st[k] = s[k];
+  if (s.kp2 !== undefined) st.kp = s.kp2;
   if (s.lvl) Object.assign(st.lvl, s.lvl); if (s.stats) Object.assign(st.stats, s.stats);
   if (s.sel) for (const p in s.sel) st.sel[p] = s.sel[p].filter(id => typeById(id) && !typeById(id).prob);
   if (!typeById(st.thSel) || typeById(st.thSel).prob) st.thSel = 'l-subst';
   if (!['lim', 'der', 'prim', 'def'].includes(st.own.kind)) st.own.kind = 'der';
 } catch (e) {}
-const save = () => { try { localStorage.setItem('calc2', JSON.stringify({ page: st.page, mode: st.mode, mix: st.mix, lvl: st.lvl, stats: st.stats, sel: st.sel, side: st.side, th: st.th, kp: st.kp, thSel: st.thSel, tst: st.tst, scr: st.scr, exam: st.exam, ehist: st.ehist, own: st.own, ohist: st.ohist, lastPr: st.lastPr, theme: st.theme, prOpen: st.prOpen })); } catch (e) {} };
+const save = () => { try { localStorage.setItem('calc2', JSON.stringify({ page: st.page, mode: st.mode, mix: st.mix, lvl: st.lvl, stats: st.stats, sel: st.sel, side: st.side, th: st.th, kp2: st.kp, thSel: st.thSel, tst: st.tst, scr: st.scr, exam: st.exam, ehist: st.ehist, own: st.own, ohist: st.ohist, lastPr: st.lastPr, theme: st.theme, prOpen: st.prOpen })); } catch (e) {} };
 if (!PR.includes(st.lastPr)) st.lastPr = 'lim';
 const cur = {};
 
@@ -163,7 +164,7 @@ function renderSide() {
   if (p === 'mix') {
     h += `<h3>Què hi entra</h3><div class="ty">${MATH.map(k => `<label class="tyi"><input type="checkbox" data-mix="${k}" ${st.mix.includes(k) ? 'checked' : ''}><span><b>${PAGES[k]}</b><small>${st.sel[k].length} de ${types(k).length} tipus (els marcats a la seva pàgina)</small></span></label>`).join('')}</div>`;
   } else {
-    h += `<div class="phead"><h3>Tipus</h3><p class="all"><button data-all="1">Tots</button> · <button data-all="0">Cap</button></p></div><div class="ty">${types(p).map((t, i) => `<label class="tyi"><input type="checkbox" data-ty="${t.id}" ${st.sel[p].includes(t.id) ? 'checked' : ''}><span><b><span>${p === 'cx' ? (i + 1) + '. ' : ''}${md(t.name)}</span>${tstat(t.id)}</b><small>${md(t.desc.replace(/\.$/, ''))}</small></span></label>`).join('')}</div>`;
+    h += `<div class="phead"><h3>Tipus</h3><p class="all"><button data-all="1">Tots</button> · <button data-all="0">Cap</button></p></div><div class="ty">${types(p).map((t, i) => `<label class="tyi tyd"><input type="checkbox" data-ty="${t.id}" ${st.sel[p].includes(t.id) ? 'checked' : ''}><span><b><span>${p === 'cx' ? (i + 1) + '. ' : ''}${md(t.name)}</span>${tstat(t.id)}</b><small>${md(t.desc.replace(/\.$/, ''))}</small></span></label>`).join('')}</div>`;
     if (p === 'cx') h += `<p class="note">Ordenats de menys a més difícil. El nivell canvia els paràmetres dins de cada tipus.</p>`;
   }
   h += `<div class="stats" title="Exercicis resolts en aquesta pàgina"><span><b>${S.ok}</b>sense ajuda</span><span><b>${S.help}</b>amb ajuda</span><span><b>${S.streak}</b>ratxa</span><button class="lnk" id="reset">Posa a zero</button></div>`;
@@ -207,7 +208,7 @@ function keypad() {
 }
 function answerBox(key, spec) {
   if (spec.t === 'choice') return `<div class="opts" data-k="${key}">${spec.o.map((o, i) => `<button class="opt" data-i="${i}">${md(o)}</button>`).join('')}</div><p class="fb" id="fb-${key}" aria-live="polite"></p>`;
-  return `<div class="ans" data-k="${key}"><div class="mfrow"><math-field id="mf-${key}" class="mf" default-mode="math" smart-fence math-virtual-keyboard-policy="manual"></math-field>${kbtns()}<button class="btn" data-check="${key}">Comprova</button></div>${keypad()}${showHelp ? HELP : ''}</div><p class="fb" id="fb-${key}" aria-live="polite"></p>`;
+  return `<div class="ans" data-k="${key}"><div class="mfrow"><math-field id="mf-${key}" class="mf" default-mode="math" smart-fence math-virtual-keyboard-policy="manual"></math-field>${kbtns()}<button class="btn" data-check="${key}">Comprova</button></div>${keypad()}${showHelp ? helpBox(false) : ''}</div><p class="fb" id="fb-${key}" aria-live="polite"></p>`;
 }
 function kbtns() { return `<button class="kbt" data-kp="1" title="${st.kp ? 'Amaga' : 'Mostra'} el teclat de botons" aria-pressed="${st.kp}">⌨</button><button class="kbt" data-hlp="1" title="Com s'escriu?" aria-label="Com s'escriu?" aria-pressed="${showHelp}">?</button>`; }
 let lastMF = null;
@@ -233,8 +234,9 @@ const finPrompt = ex => ex.fin || (ex.page === 'lim' ? 'Quant val el límit?' : 
 const allSteps = ex => [...ex.steps, { p: finPrompt(ex), a: ex.ans, final: true }];
 const revealTex = a => a.t === 'choice' ? a.o[a.ok] : a.r == null ? '<i>no es pot mostrar la primitiva simbòlicament; comprova-la derivant</i>' : `$${a.r}$`;
 const HELP = `<p class="helpx"><b>Com s'escriu.</b> <kbd>/</kbd> fracció · <kbd>^</kbd> exponent · <kbd>_</kbd> subíndex · <kbd>sqrt</kbd> arrel · <kbd>pi</kbd>, <kbd>sin</kbd>, <kbd>ln</kbd>, <kbd>infty</kbd>… o fes servir els botons. <kbd>Tab</kbd> o les fletxes passen d'una casella a l'altra. Es treballa en radians, i s'accepta qualsevol expressió equivalent (es comprova numèricament).</p>`;
-const KEYS_LINE = `<p class="keys"><kbd>Enter</kbd> comprova · <kbd>Alt</kbd>+<kbd>N</kbd> nou exercici · <kbd>Alt</kbd>+<kbd>P</kbd> directe / pas a pas · <kbd>Alt</kbd>+<kbd>E</kbd> esborrany · <kbd>Alt</kbd>+<kbd>T</kbd> teoria · <kbd>Alt</kbd>+<kbd>L</kbd> llista de tipus</p>`;
-let showHelp = false;
+const KEYS_LINE = `<span class="keys"><b>Dreceres.</b> <kbd>Enter</kbd> comprova · <kbd>Alt</kbd>+<kbd>N</kbd> nou exercici · <kbd>Alt</kbd>+<kbd>P</kbd> directe / pas a pas · <kbd>Alt</kbd>+<kbd>E</kbd> esborrany · <kbd>Alt</kbd>+<kbd>T</kbd> teoria · <kbd>Alt</kbd>+<kbd>L</kbd> llista de tipus</span>`;
+let showHelp = false, uidN = 0;
+const helpBox = exam => HELP.replace('</p>', `<br>${exam ? '<span class="keys"><b>Dreceres.</b> <kbd>Enter</kbd> desa i passa al següent exercici.</span>' : KEYS_LINE}</p>`);
 function renderEx() {
   const ex = cur[st.page], P = $('#ex');
   answerCbs = [];
@@ -244,7 +246,7 @@ function renderEx() {
   let body = '';
   if (st.mode === 'directe') {
     body = `<p class="pr">${md(finPrompt(ex))}</p>${r.done ? doneBanner(ex) : answerBox('d', ex.ans)}
-      <div class="tools">${r.done ? '' : `<button data-act="topas">Fes-ho pas a pas</button><button data-act="sol">Mostra la solució</button>`}</div>${r.done ? solBox(ex) : ''}`;
+      <div class="tools">${r.done ? '' : `<button data-act="sol">Mostra la solució</button>`}</div>${r.done ? solBox(ex) : ''}`;
   } else {
     const S = allSteps(ex);
     body = S.map((s, k) => {
@@ -256,10 +258,11 @@ function renderEx() {
         <div class="tools">${(s.h || []).length > (r.hint[k] || 0) ? `<button data-act="hint" data-k="${k}">Pista (${(r.hint[k] || 0) + 1}/${s.h.length})</button>` : ''}<button data-act="reveal" data-k="${k}">${s.final ? (r.conf ? 'Segur? Mostra el resultat' : 'Mostra el resultat') : 'Mostra aquest pas'}</button></div></div>`;
     }).join('') + (r.done ? (r.helped ? '' : doneBanner(ex)) + solBox(ex) : '');
   }
-  P.innerHTML = `<div class="card"><header><p class="meta">${PAGES[ex.page]} · ${md(ex.type.name)}${ex.lvl ? ' · ' + LV[ex.lvl] : ''}</p><p class="ask">${md((ex.ask || ASK[ex.page]).replace(/:\s*$/, ''))}:</p><div class="stmt">${texHTML(ex.q, true)}</div>
+  const fresh = P.dataset.exid !== String(ex.uid || (ex.uid = ++uidN)); P.dataset.exid = ex.uid;
+  P.innerHTML = `<div class="card topic${fresh ? ' fade' : ''}"><header><p class="meta">${PAGES[ex.page]} · ${md(ex.type.name)}${ex.lvl ? ' · ' + LV[ex.lvl] : ''}</p><p class="ask">${md((ex.ask || ASK[ex.page]).replace(/:\s*$/, ''))}:</p><div class="stmt">${texHTML(ex.q, true)}</div>
     <div class="hrow"><div class="mode" role="group"><button data-mode="directe" aria-pressed="${st.mode === 'directe'}">Resposta directa</button><button data-mode="pas" aria-pressed="${st.mode === 'pas'}">Pas a pas</button></div>
     <span class="hbtns">${scrBtn()}<button class="btn ${r.done ? '' : 'ghost'}" id="nou2">${ex.own ? 'Proposa\'n un altre' : 'Nou exercici →'}</button></span></div></header>
-    <div class="body">${body}</div>${scratchHTML(ex)}<footer>${KEYS_LINE}</footer></div>`;
+    <div class="body">${body}</div>${scratchHTML(ex)}</div>`;
   P.querySelectorAll('math-field').forEach(mf => {
     mf.mathVirtualKeyboardPolicy = 'manual';
     mf.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); submit(mf.id.slice(3)); } }, { capture: true });
@@ -301,7 +304,7 @@ function submit(key) {
     const res = K.check(ex.ans, val); ex.run.tries++;
     feedback('d', res, val);
     if (res.ok) { ex.run.user = val; finish(ex); setTimeout(renderEx, 600); }
-    else if (!res.err && ex.run.tries >= 2) { const t = $('#fb-d .tx'); if (t) t.insertAdjacentHTML('beforeend', '<span class="you">Si et costa, prova el mode <b>pas a pas</b> (<kbd>Alt</kbd>+<kbd>P</kbd>).</span>'); }
+    else if (!res.err && ex.run.tries >= 2) { const t = $('#fb-d .tx'); if (t) t.insertAdjacentHTML('beforeend', '<span class="you">Si et costa, prova el mode <button class="lnk" data-act="topas">pas a pas</button>.</span>'); }
     return;
   }
   const n = +key.slice(1), s = allSteps(ex)[n], res = K.check(s.a, val);
@@ -511,7 +514,7 @@ function renderExamSide() {
   S.innerHTML = `<div class="phead"><h3>Exàmens fets</h3></div>` + ((st.ehist || []).length ? `<ol class="ehist">${st.ehist.map(h => `<li><b>${nota(h.ok, h.n)}</b><span>${h.ok}/${h.n} · ${h.d}</span></li>`).join('')}</ol>` : `<p class="note">Encara no n'has fet cap.</p>`);
 }
 function renderExam() {
-  const P = $('#ex'); answerCbs = [];
+  const P = $('#ex'); answerCbs = []; topic();
   if (!EXM) {
     const n = st.exam.n, tot = n[0] + n[1] + n[2], pool = examPool();
     P.innerHTML = `<article class="card esetup"><header><h2>Mode examen</h2><p class="meta">Sense pistes ni solucions. Pots anar endavant i enrere i canviar respostes; la correcció arriba quan lliures.</p></header><div class="body">
@@ -535,8 +538,9 @@ function renderExam() {
     return;
   }
   const it = EXM.items[EXM.i], ex = it.ex, last = EXM.i === EXM.items.length - 1;
-  P.innerHTML = `<div class="card"><header><p class="meta">Exercici ${EXM.i + 1} de ${EXM.items.length} · ${PAGES[ex.page]} · ${LV[ex.lvl]}</p><p class="ask">${md((ex.ask || ASK[ex.page]).replace(/:\s*$/, ''))}:</p><div class="stmt">${texHTML(ex.q, true)}</div><div class="hrow"><span></span>${scrBtn()}</div></header>
-    <div class="body"><p class="pr">${md(finPrompt(ex))}</p><div class="ans"><div class="mfrow"><math-field id="mf-e" class="mf" default-mode="math" smart-fence math-virtual-keyboard-policy="manual"></math-field>${kbtns()}</div>${keypad()}${showHelp ? HELP : ''}</div></div>${scratchHTML(ex)}
+  if (ex.page !== 'lim') document.body.dataset.topic = ex.page; else delete document.body.dataset.topic;
+  P.innerHTML = `<div class="card topic fade"><header><p class="meta">Exercici ${EXM.i + 1} de ${EXM.items.length} · ${PAGES[ex.page]} · ${LV[ex.lvl]}</p><p class="ask">${md((ex.ask || ASK[ex.page]).replace(/:\s*$/, ''))}:</p><div class="stmt">${texHTML(ex.q, true)}</div><div class="hrow"><span></span>${scrBtn()}</div></header>
+    <div class="body"><p class="pr">${md(finPrompt(ex))}</p><div class="ans"><div class="mfrow"><math-field id="mf-e" class="mf" default-mode="math" smart-fence math-virtual-keyboard-policy="manual"></math-field>${kbtns()}</div>${keypad()}${showHelp ? helpBox(true) : ''}</div></div>${scratchHTML(ex)}
     <footer class="enavf"><button class="btn ghost" data-emove="-1" ${EXM.i ? '' : 'disabled'}>← Anterior</button><button class="btn" data-emove="1">${last ? 'Desa la resposta' : 'Desa i següent →'}</button></footer></div>`;
   const mf = document.getElementById('mf-e'); mf.mathVirtualKeyboardPolicy = 'manual'; mf.value = it.tex;
   mf.addEventListener('input', () => { it.tex = mf.getValue('latex-expanded') || mf.value; const b = document.querySelector(`[data-eg="${EXM.i}"]`); if (b) b.classList.toggle('done', !!it.tex.trim()); const c = document.getElementById('ecount'); if (c) c.textContent = `${EXM.items.filter(i => i.tex.trim()).length} de ${EXM.items.length} contestades`; });
