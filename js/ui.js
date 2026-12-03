@@ -439,11 +439,15 @@ function renderOwnSide() {
     <p class="note ohint">Variable $x$. Pots escriure <kbd>pi</kbd>, <kbd>e</kbd>, <kbd>infty</kbd> (∞) i fer servir el teclat de botons de l'exercici.</p>
     <button class="btn big" id="ocreate">Crea l'exercici</button><p class="fb no" id="ofb" aria-live="polite"></p>
     <h3>Exemples</h3><div class="ix">${OEX.map((e, i) => `<button data-oex="${i}">${texHTML(e.label, false)}</button>`).join('')}</div>
-    ${st.ohist.filter(h => OK[h.kind]).length ? `<h3>Els teus últims exercicis</h3><div class="ix">${st.ohist.map((h, i) => !OK[h.kind] ? '' : `<button data-oh="${i}">${OK[h.kind]}: ${texHTML(h.f, false)}</button>`).join('')}</div>` : ''}`;
+    ${st.ohist.filter(h => OK[h.kind]).length ? `<div class="phead ohh"><h3>Els teus últims exercicis</h3><button class="lnk" data-oclr="1">Neteja</button></div><div class="ix">${st.ohist.map((h, i) => !OK[h.kind] ? '' : `<button data-oh="${i}">${OK[h.kind]}: ${texHTML(h.f, false)}</button>`).join('')}</div>` : ''}`;
   tx(S);
   S.querySelectorAll('math-field.of').forEach(mf => {
     const key = mf.id.slice(3); mf.mathVirtualKeyboardPolicy = 'manual'; mf.value = o[key] || '';
-    mf.addEventListener('input', () => { o[key] = mf.value; save(); });
+    mf.addEventListener('input', () => {
+      o[key] = mf.value; save();
+      // si s'esborra la funció, la pàgina torna a l'estat inicial (sense exercici)
+      if (key === 'f' && !mf.value.trim() && cur.own) { cur.own = null; renderEx(); renderTheory(); }
+    });
     mf.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); createOwn(); } }, { capture: true });
   });
 }
@@ -468,6 +472,7 @@ $('#side').addEventListener('click', e => {
   if (b.dataset.ok) { o.kind = b.dataset.ok; save(); renderOwnSide(); }
   if (b.dataset.oside !== undefined) { o.side = +b.dataset.oside; save(); renderOwnSide(); }
   if (b.id === 'ocreate') createOwn();
+  if (b.dataset.oclr) { st.ohist = []; save(); renderOwnSide(); }
   if (b.dataset.oex !== undefined) { const x = OEX[+b.dataset.oex]; Object.assign(o, { kind: x.kind, f: x.f, a: x.a || '', b: x.b || '', side: 0 }); save(); renderOwnSide(); createOwn(); }
   if (b.dataset.oh !== undefined) { Object.assign(o, st.ohist[+b.dataset.oh]); save(); renderOwnSide(); createOwn(); }
 });

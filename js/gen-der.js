@@ -144,7 +144,7 @@ make(lvl) {
 } });
 
 /* 8. Implícita */
-T.push({ id: 'd-impl', page: 'der', name: 'Derivació implícita', desc: 'Deriva tractant $y=y(x)$ i aïlla $y\'$.',
+T.push({ id: 'd-impl', page: 'der', prob: true, name: 'Derivació implícita', desc: 'Deriva tractant $y=y(x)$ i aïlla $y\'$.',
 make(lvl) {
   let o;
   const P = [{ x: 1.3, y: 0.7 }, { x: -0.8, y: 1.9 }, { x: 2.1, y: -1.2 }, { x: 0.4, y: 2.6 }, { x: -1.5, y: -0.9 }];

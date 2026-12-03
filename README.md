@@ -7,7 +7,7 @@ Eina web (per a ordinador) per practicar càlcul amb **exercicis generats a l'at
 - **Mode clar i fosc** (botó a la capçalera; es recorda l'elecció).
 - **Tipus i dificultat**: a cada pàgina tries quins tipus surten i el nivell (fàcil, mitjà, difícil).
   - Límits: substitució, racionals a l'infinit, 0/0 amb polinomis, conjugat, k/0 i laterals, trigonomètrics, 1^∞, L'Hôpital.
-  - Derivades: potències, producte, quocient, cadena, trigonomètriques i inverses, exponencials i logaritmes, derivació logarítmica, implícita.
+  - Derivades: potències, producte, quocient, cadena, trigonomètriques i inverses, exponencials i logaritmes, derivació logarítmica.
   - Integrals: immediates, composicions lineals, canvi de variable, per parts, racionals, definides, teorema fonamental.
   - Integrals complexes (ordenades per dificultat): circumferència unitat, semicercle («sunrise»), lema de Jordan, indentació, sector, forat de pany («Pacman»), rectangle, Fresnel.
 - **Resposta**: editor visual MathLive (fraccions, exponents i arrels com al paper) amb teclat de botons o el teclat de l'ordinador. Es comprova numèricament: s'accepta qualsevol expressió equivalent.
@@ -22,7 +22,7 @@ Eina web (per a ordinador) per practicar càlcul amb **exercicis generats a l'at
 - Les columnes de tipus i de teoria es poden plegar; el teclat de botons es pot amagar. Correcció amb avisos de «només falla el signe» o «falta un factor constant», i recompte d'encerts per tipus.
 - **Teoria interactiva** al costat: explicació, figura amb controls lliscants (zoom de límits, secant→tangent, sumes de Riemann, funció àrea, contorns al pla complex amb R i ε) i demostració pas a pas.
 
-La recta tangent i les àrees entre corbes es reserven per a una futura secció de «Problemes» (els generadors són al codi amb `prob: true`).
+La recta tangent, les àrees entre corbes i la derivació implícita es reserven per a una futura secció de «Problemes» (els generadors són al codi amb `prob: true`).
 
 ## Estructura
 - `index.html` — pàgina i estils.
