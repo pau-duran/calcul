@@ -3,7 +3,17 @@
 'use strict';
 const K = G.CORE;
 const W = 440, H = 280, P = 30;
-const fmt = (v, d = 4) => { if (typeof v !== 'number') return '—'; if (!isFinite(v)) return v > 0 ? '+∞' : v < 0 ? '−∞' : '—'; if (Math.abs(v) >= 1e5 || (Math.abs(v) < 1e-4 && v !== 0)) return v.toExponential(2).replace('-', '−'); return (+v.toFixed(d)).toString().replace('-', '−').replace('.', ','); };
+const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+const num = v => String(v).replace('-', '−').replace('.', ',');
+// notació científica a la catalana: 2,39·10⁵
+const sci = (v, m = 2) => { let e = Math.floor(Math.log10(Math.abs(v))), t = +(v / 10 ** e).toFixed(m); if (Math.abs(t) >= 10) { t /= 10; e++; } const p = '10' + String(e).split('').map(c => SUP[c]).join(''); return t === 1 ? p : t === -1 ? '−' + p : num(t) + '·' + p; };
+const fmt = (v, d = 4) => {
+  if (typeof v !== 'number') return '—'; if (!isFinite(v)) return v > 0 ? '+∞' : v < 0 ? '−∞' : '—';
+  if (Math.abs(v) >= 1e5 || (Math.abs(v) < 1e-4 && v !== 0)) return sci(v);
+  const ip = Math.abs(v) >= 1 ? Math.floor(Math.log10(Math.abs(v))) + 1 : 1;
+  return num(+v.toFixed(Math.min(d, Math.max(0, 7 - ip))));
+};
+const fmtT = t => Math.abs(t) >= 1e4 ? sci(t, 1) : fmt(t, 3);
 const fmtC = (z, d = 4) => { const re = Math.abs(z.re) < 5e-5 ? 0 : z.re, im = Math.abs(z.im) < 5e-5 ? 0 : z.im; if (!im) return fmt(re, d); if (!re) return fmt(im, d) + 'i'; return fmt(re, d) + (im < 0 ? ' − ' : ' + ') + fmt(Math.abs(im), d) + 'i'; };
 const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 function scale(x0, x1, y0, y1) { return { sx: x => P + (x - x0) / (x1 - x0) * (W - 2 * P), sy: y => H - P + 8 - (y - y0) / (y1 - y0) * (H - 2 * P), x0, x1, y0, y1 }; }
@@ -30,8 +40,8 @@ function ticks(a, b, n = 5) { const s = (b - a) / n, p = 10 ** Math.floor(Math.l
 function axes(S) {
   let s = '';
   const tx = ticks(S.x0, S.x1), ty = ticks(S.y0, S.y1, 4);
-  for (const t of tx) s += `<line x1="${S.sx(t)}" y1="${P - 14}" x2="${S.sx(t)}" y2="${H - P + 8}" class="gr"/><text x="${S.sx(t)}" y="${H - 6}" class="tk" text-anchor="middle">${fmt(t, 3)}</text>`;
-  for (const t of ty) s += `<line x1="${P}" y1="${S.sy(t)}" x2="${W - P}" y2="${S.sy(t)}" class="gr"/><text x="${P - 4}" y="${S.sy(t) + 4}" class="tk" text-anchor="end">${fmt(t, 3)}</text>`;
+  for (const t of tx) s += `<line x1="${S.sx(t)}" y1="${P - 14}" x2="${S.sx(t)}" y2="${H - P + 8}" class="gr"/><text x="${S.sx(t)}" y="${H - 6}" class="tk" text-anchor="middle">${fmtT(t)}</text>`;
+  for (const t of ty) s += `<line x1="${P}" y1="${S.sy(t)}" x2="${W - P}" y2="${S.sy(t)}" class="gr"/><text x="${P - 4}" y="${S.sy(t) + 4}" class="tk" text-anchor="end">${fmtT(t)}</text>`;
   if (S.y0 < 0 && S.y1 > 0) s += `<line x1="${P}" y1="${S.sy(0)}" x2="${W - P}" y2="${S.sy(0)}" class="ax"/>`;
   if (S.x0 < 0 && S.x1 > 0) s += `<line x1="${S.sx(0)}" y1="${P - 14}" x2="${S.sx(0)}" y2="${H - P + 8}" class="ax"/>`;
   return s;
@@ -187,7 +197,7 @@ function figCx(box, v) {
     const R = +sR.value, eps = sE ? +sE.value : 0.3;
     box.querySelector('#cR-o').textContent = fmt(R, 2); if (sE) box.querySelector('#cE-o').textContent = fmt(eps, 3);
     const ext = Math.max(R * 1.18, ...v.poles.map(p => K.cabs(p.z) * 1.25), v.contour === 'rect' ? v.h * 1.2 : 0, 1.2);
-    const ylo = v.contour === 'circ' || v.contour === 'key' ? -ext : v.contour === 'rect' ? -ext * 0.35 : -ext * 0.4;
+    const ylo = Math.min(v.contour === 'circ' || v.contour === 'key' ? -ext : v.contour === 'rect' ? -ext * 0.35 : -ext * 0.4, ...v.poles.map(p => p.z.im * 1.3 - 0.3));
     const yhi = v.contour === 'rect' ? Math.max(v.h * 1.25, ext * 0.6) : ext;
     const ar = (W - 2 * P) / (H - 2 * P), span = Math.max(yhi - ylo, 2 * ext / ar);
     const S = scale(-span * ar / 2, span * ar / 2, ylo, ylo + span);
@@ -202,7 +212,7 @@ function figCx(box, v) {
     }
     for (const p of v.poles) {
       const inn = !p.onAxis && G.CONTOUR.inside(v, p.z, R, eps), X = S.sx(p.z.re), Y = S.sy(p.z.im);
-      if (X < P - 5 || X > W - P + 5 || Y < 0 || Y > H) continue;
+      if (X < P - 5 || X > W - P + 5 || Y < P - 14 || Y > H - P + 8) continue;
       s += p.onAxis ? `<path d="M${X - 5} ${Y - 5}L${X + 5} ${Y + 5}M${X - 5} ${Y + 5}L${X + 5} ${Y - 5}" class="pon"/>` : `<circle cx="${X}" cy="${Y}" r="5" class="${inn ? 'pin' : 'pout'}"/>`;
     }
     svg.innerHTML = s;

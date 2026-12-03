@@ -41,7 +41,7 @@ make(lvl) {
 } });
 
 /* 2. Semicercle: racionals */
-T.push({ id: 'c-semi', page: 'cx', order: 2, name: 'Semicercle («sunrise»): racionals', desc: '$\\int_{-\\infty}^{\\infty}\\frac{P}{Q}$ amb $\\text{gr}\\,Q\\ge\\text{gr}\\,P+2$.',
+T.push({ id: 'c-semi', page: 'cx', order: 2, name: 'Semicercle («sunrise»): racionals', desc: '$\\int_{-\\infty}^{\\infty}\\frac{P}{Q}$ amb $\\operatorname{gr}Q\\ge\\operatorname{gr}P+2$.',
 make(lvl) {
   let o;
   if (lvl === 1) { const a = ri(1, 4); o = { q: R`\frac{dx}{x^2+${a * a}}`, f: z => cdiv(cx(1), cadd(cmul(z, z), cx(a * a))), poles: [{ z: cx(0, a), res: cx(0, -1 / (2 * a)) }, { z: cx(0, -a), res: cx(0, 1 / (2 * a)) }], n: 1, s: cx(0, -1 / (2 * a)), st: R`-\frac{i}{${2 * a}}`, v: PI / a, vt: piFrac(1, a) }; }

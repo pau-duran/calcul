@@ -2,7 +2,8 @@
 
 Eina web (per a ordinador) per practicar càlcul amb **exercicis generats a l'atzar**.
 
-- **Pàgines**: Límits · Derivades · Integrals · Integrals complexes · Mix · El meu exercici · Examen · Teoria.
+- **Pàgines**: Pràctica (amb els temes Límits · Derivades · Integrals · Integrals complexes · Mix) · El meu exercici · Examen · Teoria. Cada tema té el seu color.
+- **Mode clar i fosc** (botó a la capçalera; es recorda l'elecció).
 - **Tipus i dificultat**: a cada pàgina tries quins tipus surten i el nivell (fàcil, mitjà, difícil).
   - Límits: substitució, racionals a l'infinit, 0/0 amb polinomis, conjugat, k/0 i laterals, trigonomètrics, 1^∞, L'Hôpital.
   - Derivades: potències, producte, quocient, cadena, trigonomètriques i inverses, exponencials i logaritmes, derivació logarítmica, implícita, recta tangent.
@@ -10,6 +11,8 @@ Eina web (per a ordinador) per practicar càlcul amb **exercicis generats a l'at
   - Integrals complexes (ordenades per dificultat): circumferència unitat, semicercle («sunrise»), lema de Jordan, indentació, sector, forat de pany («Pacman»), rectangle, Fresnel.
 - **Resposta**: editor visual MathLive (fraccions, exponents i arrels com al paper) amb teclat de botons o el teclat de l'ordinador. Es comprova numèricament: s'accepta qualsevol expressió equivalent.
 - **Pas a pas** amb pistes graduals; la solució només es mostra si la demanes.
+- **Correcció visible**: missatge de correcte / gairebé / incorrecte amb la resposta que has escrit; en encertar, la teva resposta i la forma de referència.
+- **Dreceres**: Enter comprova · Alt+N nou exercici · Alt+P directe / pas a pas · Alt+E esborrany · Alt+T teoria · Alt+L llista de tipus. El botó «?» al costat del camp explica com s'escriu.
 - **El meu exercici**: l'alumne escriu el seu propi límit, derivada, primitiva, integral definida (o impròpia) o recta tangent i el treballa igual que els aleatoris: detecció de la forma o del mètode, pas a pas amb pistes, comprovació de la resposta i teoria associada.
 - **Esborrany** plegable sota cada exercici (línies amb el mateix editor, no es corregeix).
 - **Mode examen**: 5, 10 o 15 exercicis (o els que vulguis), triant quants són fàcils, mitjans i difícils, de quins temes i amb temps límit opcional. Sense pistes; nota i correcció detallada en lliurar, i historial dels últims exàmens.

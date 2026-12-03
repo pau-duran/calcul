@@ -149,7 +149,7 @@ make(lvl) {
 } });
 
 /* 7. El nombre e: 1^∞ */
-T.push({ id: 'l-e', page: 'lim', name: 'Indeterminació 1^∞', desc: '$\\lim f^{\\,g}=e^{\\lim g(f-1)}$.',
+T.push({ id: 'l-e', page: 'lim', name: 'Indeterminació $1^\\infty$', desc: '$\\lim f^{\\,g}=e^{\\lim g(f-1)}$.',
 make(lvl) {
   let q, f, lam, lt, inner, hint3, at = Infinity;
   if (lvl === 1) { const a = nz(-4, 5); q = R`\lim_{x\to+\infty}\left(1${a > 0 ? '+' : '-'}\frac{${Math.abs(a)}}{x}\right)^{x}`; f = x => (1 + a / x) ** x; lam = a; lt = String(a); inner = R`x\cdot\frac{${a}}{x}`; }
