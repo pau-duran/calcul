@@ -144,7 +144,7 @@ function renderHome() {
     <div class="hcard hpr"><h3>Pràctica</h3><p>Exercicis generats a l'atzar, sempre diferents. Tries els tipus i el nivell, i els resols directament o pas a pas amb pistes, amb la teoria al costat.</p>
       <div class="hchips">${PR.map(k => `<a href="#${HASHOF[k]}" data-p="${k}">${PAGES[k]}</a>`).join('')}</div>${done ? `<p class="hnote">Portes ${done} exercici${done === 1 ? '' : 's'} resolt${done === 1 ? '' : 's'}.</p>` : ''}</div>
     ${card('#propi', 'hown', 'El meu exercici', 'Escriu el teu propi límit, derivada, primitiva o integral definida i resol-lo amb la mateixa ajuda: pas a pas, pistes, correcció i teoria.')}
-    ${card('#examen', 'hex', 'Examen', "Una prova de 5, 10 o 15 exercicis (o els que triïs), sense pistes i amb temps opcional. En lliurar-la, nota i correcció detallada.")}
+    ${card('#examen', 'hex', 'Examen', "Una prova sense pistes: tries quants exercicis vols de cada nivell, els temes i, si vols, un temps límit. En lliurar-la, nota i correcció detallada.")}
     ${card('#teoria', 'hth', 'Teoria', "L'explicació de cada tipus d'exercici, amb una figura interactiva, la demostració pas a pas i un exemple resolt.")}
   </div></section>`;
 }
@@ -470,7 +470,7 @@ $('#side').addEventListener('click', e => {
 });
 
 /* ---------- mode examen ---------- */
-const EXPRE = { 5: [2, 2, 1], 10: [4, 4, 2], 15: [5, 6, 4] };
+
 let EXM = null, timerId = 0;
 const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const nota = (ok, n) => String(Math.round(ok / n * 100) / 10).replace('.', ',');
@@ -515,7 +515,7 @@ function renderExam() {
   if (!EXM) {
     const n = st.exam.n, tot = n[0] + n[1] + n[2], pool = examPool();
     P.innerHTML = `<article class="card esetup"><header><h2>Mode examen</h2><p class="meta">Sense pistes ni solucions. Pots anar endavant i enrere i canviar respostes; la correcció arriba quan lliures.</p></header><div class="body">
-      <h3>Quants exercicis?</h3><div class="seg sm">${[5, 10, 15].map(k => `<button data-epre="${k}" aria-pressed="${EXPRE[k].every((v, j) => v === n[j])}">${k}</button>`).join('')}</div>
+      <h3>Quants exercicis de cada nivell?</h3>
       <div class="elv">${[1, 2, 3].map((l, k) => `<div><span>${LV[l]}</span><div class="stp"><button data-estep="${k}" data-d="-1" aria-label="Un menys">−</button><b>${n[k]}</b><button data-estep="${k}" data-d="1" aria-label="Un més">+</button></div></div>`).join('')}<div class="tot"><span>Total</span><b>${tot}</b></div></div>
       <h3>Temes</h3><div class="echk">${MATH.map(k => `<label class="chk"><input type="checkbox" data-epg="${k}" ${st.exam.pages.includes(k) ? 'checked' : ''}> ${PAGES[k]} <small>(${st.sel[k].length} tipus marcats)</small></label>`).join('')}</div>
       <p class="note">Surten els tipus que tens marcats a la pàgina de cada tema.</p>
@@ -547,7 +547,6 @@ function moveExam(d) { saveCur(); const j = EXM.i + d; if (j >= 0 && j < EXM.ite
 $('#ex').addEventListener('click', e => {
   if (st.page !== 'ex') return;
   const b = e.target.closest('button'); if (!b || b.classList.contains('key')) return; const D = b.dataset;
-  if (D.epre) { st.exam.n = EXPRE[D.epre].slice(); save(); renderExam(); }
   if (D.estep !== undefined) { const k = +D.estep; st.exam.n[k] = Math.max(0, Math.min(20, st.exam.n[k] + +D.d)); save(); renderExam(); }
   if (D.etime !== undefined) { st.exam.time = +D.etime; save(); renderExam(); }
   if (D.estart) startExam();
