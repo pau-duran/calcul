@@ -58,7 +58,7 @@ function placeTip(g) { const t = g.querySelector('.tip'); if (!t) return; const 
   requestAnimationFrame(() => { const h = t.offsetHeight; if (r.bottom + 8 + h > innerHeight - 8) t.style.top = Math.max(8, r.top - h - 8) + 'px'; }); }
 
 /* ---------- estat ---------- */
-const st = { page: 'lim', sel: {}, lvl: {}, mix: ['lim', 'der', 'int'], mode: 'directe', stats: {}, tst: {}, side: true, th: true, kp: false, thSel: 'l-subst', scr: false, exam: { n: [4, 4, 2], pages: ['lim', 'der', 'int'], time: 0 }, ehist: [], own: { kind: 'der', f: '', a: '', b: '', side: 0 }, ohist: [], lastPr: 'lim', theme: 'auto', prOpen: {} };
+const st = { page: 'lim', sel: {}, lvl: {}, mix: ['lim', 'der', 'int'], mode: 'directe', stats: {}, tst: {}, side: true, th: true, kp: false, thSel: 'ch-lim', scr: false, exam: { n: [4, 4, 2], pages: ['lim', 'der', 'int'], time: 0 }, ehist: [], own: { kind: 'der', f: '', a: '', b: '', side: 0 }, ohist: [], lastPr: 'lim', theme: 'auto', prOpen: {} };
 for (const p of MATH) st.sel[p] = types(p).map(t => t.id);
 for (const p of Object.keys(PAGES)) { st.lvl[p] = 1; st.stats[p] = { ok: 0, help: 0, streak: 0 }; }
 try {
@@ -67,7 +67,7 @@ try {
   if (s.kp2 !== undefined) st.kp = s.kp2;
   if (s.lvl) Object.assign(st.lvl, s.lvl); if (s.stats) Object.assign(st.stats, s.stats);
   if (s.sel) for (const p in s.sel) st.sel[p] = s.sel[p].filter(id => typeById(id) && !typeById(id).prob);
-  if (!typeById(st.thSel) || typeById(st.thSel).prob) st.thSel = 'l-subst';
+  if (!/^ch-(lim|der|int|cx)$/.test(st.thSel) && (!typeById(st.thSel) || typeById(st.thSel).prob)) st.thSel = 'ch-lim';
   if (!['lim', 'der', 'prim', 'def'].includes(st.own.kind)) st.own.kind = 'der';
 } catch (e) {}
 const save = () => { try { localStorage.setItem('calc2', JSON.stringify({ page: st.page, mode: st.mode, mix: st.mix, lvl: st.lvl, stats: st.stats, sel: st.sel, side: st.side, th: st.th, kp2: st.kp, thSel: st.thSel, tst: st.tst, scr: st.scr, exam: st.exam, ehist: st.ehist, own: st.own, ohist: st.ohist, lastPr: st.lastPr, theme: st.theme, prOpen: st.prOpen })); } catch (e) {} };
@@ -113,13 +113,14 @@ function renderTabs() {
 // color del tema: el de l'exercici que es veu (a Mix, el del tema de l'exercici; a Teoria, el del tipus triat)
 function topic() {
   const p = st.page;
-  const t = MATH.includes(p) ? p : p === 'mix' && cur.mix ? cur.mix.page : p === 'th' ? (typeById(st.thSel) || {}).page : '';
+  const t = MATH.includes(p) ? p : p === 'mix' && cur.mix ? cur.mix.page : p === 'th' ? thPage() : '';
   if (t && t !== 'lim') document.body.dataset.topic = t; else delete document.body.dataset.topic;
 }
 function layout() {
   const exRun = st.page === 'ex' && EXM && !EXM.done, one = (st.page === 'ex' && !exRun) || st.page === 'home';
   const thp = st.page === 'th' || exRun;
   document.body.classList.toggle('thpage', thp);
+  document.body.dataset.pg = st.page;
   document.body.classList.toggle('onecol', one);
   document.body.classList.toggle('noside', !st.side && !thp);
   document.body.classList.toggle('noth', !st.th && !thp);
@@ -128,7 +129,7 @@ function go(page) {
   st.page = page; if (PR.includes(page)) st.lastPr = page; save(); renderTabs(); layout();
   if (page === 'home') { $('#side').innerHTML = ''; $('#th').innerHTML = ''; topic(); renderHome(); return; }
   renderSide();
-  if (page === 'th') { renderTheoryPage(); $('#th').innerHTML = ''; topic(); return; }
+  if (page === 'th') { thChap = null; thJump = true; $('#th').innerHTML = ''; topic(); goSection(st.thSel); return; }
   if (page === 'ex') { $('#th').innerHTML = ''; topic(); renderExamAll(); return; }
   if (!cur[page]) newEx(page);
   renderEx(); renderTheory();
@@ -186,7 +187,7 @@ $('#side').addEventListener('click', e => {
     if (b.dataset.efin) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Segur? Lliura-ho'; return; } finishExam(); }
     if (b.dataset.eabort) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Segur? Es perdran les respostes'; return; } clearInterval(timerId); EXM = null; renderExamAll(); }
   }
-  if (b.dataset.thsel) { st.thSel = b.dataset.thsel; save(); topic(); renderTheoryIndex(); renderTheoryPage(); scrollTo({ top: 0, behavior: 'smooth' }); }
+  if (b.dataset.thsel) { st.thSel = b.dataset.thsel; save(); topic(); goSection(st.thSel); return; }
 });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-toggle]'); if (!b) return;
@@ -358,28 +359,84 @@ function renderTheory() {
   theoryBlock(B, ex.type, ex.viz, { answer: () => { const mf = $('#mf-d'); return mf ? mf.value : ''; }, onAnswer: f => answerCbs.push(f) });
   B.insertAdjacentHTML('beforeend', `<p class="more"><a href="#teoria" data-goth="${ex.type.id}">Obre-ho a la pàgina de teoria →</a></p>`);
 }
-document.addEventListener('click', e => { const a = e.target.closest('[data-goth]'); if (!a) return; e.preventDefault(); st.thSel = a.dataset.goth; thEx = null; save(); history.replaceState(null, '', '#teoria'); go('th'); });
+document.addEventListener('click', e => { const a = e.target.closest('[data-goth]'); if (!a) return; e.preventDefault(); st.thSel = a.dataset.goth; save(); history.replaceState(null, '', '#teoria'); go('th'); });
+// pàgina Teoria: un capítol per tema. st.thSel és 'ch-<tema>' (introducció) o l'id d'un tipus.
+const thPage = () => String(st.thSel).startsWith('ch-') ? st.thSel.slice(3) : (typeById(st.thSel) || { page: 'lim' }).page;
+const secId = id => 's-' + id;
 function renderTheoryIndex() {
-  $('#side').innerHTML = `<div class="phead"><h3>Índex de teoria</h3></div>` + MATH.map(p => `<h4 class="ixh" style="color:var(--c-${p})">${PAGES[p]}</h4><div class="ix">${types(p).map((t, i) => `<button data-thsel="${t.id}" aria-current="${st.thSel === t.id}" style="--mat:var(--c-${p})"><span>${p === 'cx' ? (i + 1) + '. ' : ''}${md(t.name)}</span>${tstat(t.id)}</button>`).join('')}</div>`).join('');
+  const cp = thPage();
+  $('#side').innerHTML = `<div class="phead"><h3>Capítols</h3></div>` + MATH.map(p => `<div class="chx${p === cp ? ' open' : ''}" style="--mat:var(--c-${p})"><button class="chh" data-thsel="ch-${p}"><span class="chn">${G.CH[p].n}</span>${G.CH[p].title}</button>
+    ${p === cp ? `<div class="ix"><button data-thsel="ch-${p}" aria-current="${st.thSel === 'ch-' + p}"><span>Conceptes i teoremes</span></button>${types(p).map((t, i) => `<button data-thsel="${t.id}" aria-current="${st.thSel === t.id}"><span>${p === 'cx' ? (i + 1) + '. ' : ''}${md(t.name)}</span>${tstat(t.id)}</button>`).join('')}</div>` : ''}</div>`).join('');
 }
-let thEx = null;
+const shuf = a => { const b = a.map((x, i) => [x, i]); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+function quizHTML(list, key) {
+  if (!list || !list.length) return '';
+  return `<section class="qzs"><h4>Comprova-ho</h4>${list.map((q, n) => `<div class="qz" data-qk="${key}:${n}"><p class="qq">${md(q.q)}</p><div class="qopts">${shuf(q.o).map(([o, i]) => `<button data-qo="${i}">${md(o)}</button>`).join('')}</div><p class="qfb"></p></div>`).join('')}</section>`;
+}
+let thObs = null, thChap = null;
 function renderTheoryPage() {
-  const T = typeById(st.thSel), P = $('#ex');
-  if (!thEx || thEx.type !== T) thEx = makeEx(T, 1);
-  const list = types(T.page), i = list.indexOf(T), prev = list[i - 1], next = list[i + 1];
-  P.innerHTML = `<article class="tpage"><p class="meta">${PAGES[T.page]}${T.page === 'cx' ? ` · tipus ${i + 1} de ${list.length}` : ''}</p><h2>${md(T.name)}</h2><p class="lead">${md(T.desc)}</p><div class="tbody"></div>
-    <section class="exmp"><div class="phead"><h3>Exemple resolt</h3><div class="seg sm" role="group">${[1, 2, 3].map(l => `<button data-exl="${l}" aria-pressed="${thEx.lvl === l}">${LV[l]}</button>`).join('')}</div></div>
-      <div class="stmt">${texHTML(thEx.q, true)}</div><ol class="wsteps">${thEx.steps.map(s => `<li>${md(s.p)} <span class="got">→ ${md(revealTex(s.a))}</span></li>`).join('')}</ol><div class="sol">${md(thEx.sol)}</div>
-      <div class="tools"><button data-exnew="1">Un altre exemple</button><button data-prac="${T.id}">Practica aquest tipus →</button></div></section>
-    <nav class="pn">${prev ? `<button data-thsel2="${prev.id}">← ${md(prev.name)}</button>` : '<span></span>'}${next ? `<button data-thsel2="${next.id}">${md(next.name)} →</button>` : '<span></span>'}</nav></article>`;
-  theoryBlock(P.querySelector('.tbody'), T, thEx.viz, { answer: () => '', onAnswer: () => {}, noAnswer: true });
+  const p = thPage(), C = G.CH[p], P = $('#ex'), list = types(p), k = MATH.indexOf(p);
+  if (thChap !== p) {
+    thChap = p;
+    P.innerHTML = `<article class="tpage chap"><p class="meta">Capítol ${C.n} de ${MATH.length}</p><h2>${C.title}</h2><p class="lead">${md(C.lead)}</p>
+      <section class="tsec" id="${secId('ch-' + p)}"><div class="sh"><h3>Conceptes i teoremes</h3></div>
+        <div class="txt">${md(C.intro)}</div><div class="figbox"></div>
+        <aside class="conn"><span class="bt">Connexions</span>${md(C.conn)}</aside><aside class="hist"><span class="bt">Una mica d'història</span>${md(C.hist)}</aside>
+        ${quizHTML(C.quiz, 'ch-' + p)}</section>
+      ${list.map((T, i) => `<section class="tsec" id="${secId(T.id)}" data-ty="${T.id}"><div class="sh"><h3>${p === 'cx' ? (i + 1) + '. ' : ''}${md(T.name)}</h3><button class="btn ghost" data-prac="${T.id}">Practica aquest tipus →</button></div><p class="lead2">${md(T.desc)}</p><div class="tb"><p class="cap">Carregant…</p></div></section>`).join('')}
+      <nav class="pn">${k > 0 ? `<button data-thsel2="ch-${MATH[k - 1]}">← ${G.CH[MATH[k - 1]].title}</button>` : '<span></span>'}${k < MATH.length - 1 ? `<button data-thsel2="ch-${MATH[k + 1]}">${G.CH[MATH[k + 1]].title} →</button>` : '<span></span>'}</nav></article>`;
+    G.FIG.chapter(P.querySelector(`#${secId('ch-' + p)} .figbox`), p);
+    if (thObs) thObs.disconnect();
+    thObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { thObs.unobserve(e.target); fillSection(e.target); } }), { rootMargin: '500px 0px' });
+    P.querySelectorAll('.tsec[data-ty]').forEach(s => thObs.observe(s));
+  }
 }
+function fillSection(sec) {
+  if (sec.dataset.f) return; sec.dataset.f = 1;
+  const T = typeById(sec.dataset.ty), tb = sec.querySelector('.tb'), th = G.THEORY[T.id] || { idea: '', dem: [] };
+  const exs = [1, 2, 3].map(l => makeEx(T, l));
+  tb.innerHTML = `<div class="idea">${md(th.idea)}</div><div class="figbox"></div>
+    ${th.dem.length ? `<details class="deep"><summary>Aprofundeix: demostració pas a pas</summary><div class="dpb"><ol class="dsteps">${th.dem.map(d => `<li>${md(d)}</li>`).join('')}</ol></div></details>` : ''}
+    <section class="wexs"><div class="phead"><h4>Exemples resolts</h4><button class="lnk" data-regen="${T.id}">Genera'n uns altres</button></div><div class="wexl">${exHTML(exs)}</div></section>
+    ${(G.ERR[T.id] || []).length ? `<section class="errs"><h4>Errors típics</h4><ul>${G.ERR[T.id].map(e => `<li>${md(e)}</li>`).join('')}</ul></section>` : ''}
+    ${quizHTML(G.QZ[T.id], T.id)}`;
+  G.FIG.render(tb.querySelector('.figbox'), exs[0].viz, { answer: () => '', onAnswer: () => {}, noAnswer: true });
+}
+function exHTML(exs) {
+  return exs.map((ex, i) => `<details class="wex" ${i === 0 ? 'open' : ''}><summary><span class="lv lv${ex.lvl}">${LV[ex.lvl]}</span>${ex.ask ? md(ex.ask) + ' ' : ''}${texHTML(ex.q, false)}</summary>
+    <ol class="wsteps">${ex.steps.map(s => `<li>${md(s.p)} <span class="got">→ ${md(revealTex(s.a))}</span></li>`).join('')}</ol><div class="sol">${md(ex.sol)}</div></details>`).join('');
+}
+function goSection(id) {
+  const p = thPage(); renderTheoryIndex(); renderTheoryPage();
+  const el = document.getElementById(secId(id));
+  // omple ara les seccions anteriors perquè la posició no es mogui en carregar-les
+  if (el) for (const s of document.querySelectorAll('.tsec[data-ty]')) { if (s.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING) break; if (!s.dataset.f) { thObs && thObs.unobserve(s); fillSection(s); } }
+  if (el) setTimeout(() => el.scrollIntoView({ behavior: thJump ? 'auto' : 'smooth', block: 'start' }), 30);
+  thJump = false;
+}
+let thJump = true;
+// en desplaçar-se, l'índex marca la secció que es llegeix
+addEventListener('scroll', () => {
+  if (st.page !== 'th') return;
+  const secs = [...document.querySelectorAll('.tsec')]; let curS = null;
+  for (const s of secs) if (s.getBoundingClientRect().top < 140) curS = s;
+  if (!curS) return;
+  const id = curS.id.slice(2);
+  if (id !== st.thSel) { st.thSel = id; document.querySelectorAll('#side .ix [data-thsel]').forEach(b => b.setAttribute('aria-current', b.dataset.thsel === id)); }
+}, { passive: true });
 $('#ex').addEventListener('click', e => {
   if (st.page !== 'th') return;
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.exl) { thEx = makeEx(typeById(st.thSel), +b.dataset.exl); renderTheoryPage(); }
-  if (b.dataset.exnew) { thEx = makeEx(typeById(st.thSel), thEx.lvl); renderTheoryPage(); }
-  if (b.dataset.thsel2) { st.thSel = b.dataset.thsel2; save(); topic(); renderTheoryIndex(); renderTheoryPage(); scrollTo({ top: 0, behavior: 'smooth' }); }
+  if (b.dataset.qo !== undefined) {
+    const q = b.closest('.qz'), [key, n] = q.dataset.qk.split(':'), item = (key.startsWith('ch-') ? G.CH[key.slice(3)].quiz : G.QZ[key])[+n];
+    const ok = +b.dataset.qo === 0, fb = q.querySelector('.qfb');
+    b.classList.add(ok ? 'yes' : 'no');
+    if (ok) q.querySelectorAll('[data-qo]').forEach(x => x.disabled = true);
+    fb.className = 'qfb ' + (ok ? 'ok' : 'no'); fb.innerHTML = ok ? `<b>Correcte.</b> ${md(item.w)}` : '<b>No és aquesta.</b> Torna-ho a provar.';
+    return;
+  }
+  if (b.dataset.regen) { const T = typeById(b.dataset.regen), sec = b.closest('.tsec'); sec.querySelector('.wexl').innerHTML = exHTML([1, 2, 3].map(l => makeEx(T, l))); return; }
+  if (b.dataset.thsel2) { st.thSel = b.dataset.thsel2; save(); topic(); thJump = true; goSection(st.thSel); }
   if (b.dataset.prac) {
     const T = typeById(b.dataset.prac);
     if (!st.sel[T.page].includes(T.id)) st.sel[T.page] = types(T.page).map(t => t.id).filter(id => id === T.id || st.sel[T.page].includes(id));

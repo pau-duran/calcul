@@ -18,7 +18,7 @@ Eina web (per a ordinador) per practicar càlcul amb **exercicis generats a l'at
 - **Esborrany** plegable sota cada exercici (línies amb el mateix editor, no es corregeix).
 - **Mode examen**: l'alumne tria quants exercicis fàcils, mitjans i difícils vol, de quins temes i amb temps límit opcional. Sense pistes; nota i correcció detallada en lliurar, i historial dels últims exàmens.
 - **Glossari**: els termes tècnics de la teoria tenen un «?» amb una definició breu en passar-hi el ratolí (p. ex. ALPES, residu, tall de branca).
-- **Pàgina de Teoria** amb l'índex de tots els tipus, la teoria i la demostració de cadascun, un exemple resolt (fàcil, mitjà o difícil) i un botó per practicar-lo.
+- **Pàgina de Teoria per capítols** (Límits, Derivades, Integrals, Integrals complexes). Cada capítol comença amb «Conceptes i teoremes»: definicions i teoremes, blocs plegables «Aprofundeix» amb el rigor universitari (ε–δ, demostracions, Cauchy–Riemann, Laurent…), una figura interactiva pròpia (ε–δ, secant→tangent, sumes de Riemann, pla complex), connexions entre temes i una nota d'història. Després, una secció per tipus d'exercici amb la teoria, la figura, la demostració, tres exemples resolts (fàcil, mitjà i difícil, generats a l'atzar), els errors típics i preguntes ràpides «Comprova-ho».
 - Les columnes de tipus i de teoria es poden plegar; el teclat de botons es pot amagar. Correcció amb avisos de «només falla el signe» o «falta un factor constant», i recompte d'encerts per tipus.
 - **Teoria interactiva** al costat: explicació, figura amb controls lliscants (zoom de límits, secant→tangent, sumes de Riemann, funció àrea, contorns al pla complex amb R i ε) i demostració pas a pas.
 
@@ -30,6 +30,7 @@ La recta tangent, les àrees entre corbes i la derivació implícita es reserven
 - `js/gen-*.js` — generadors d'exercicis (un objecte per tipus a `TYPES`); `js/gen-extra.js` hi afegeix variants dins de cada tipus.
 - `js/own.js` — exercicis proposats per l'alumne (anàlisi de l'expressió, valor exacte o numèric).
 - `js/contour.js` — contorns del pla complex i integració numèrica.
+- `js/chapters.js` — contingut dels capítols de la pàgina Teoria (introduccions, errors típics i preguntes).
 - `js/theory.js` — explicacions i demostracions.
 - `js/fig.js` — figures interactives. `js/ui.js` — interfície.
 - Llibreries per CDN (jsDelivr): MathLive 0.107.1 (MIT) i math.js 13.2.3 (Apache 2.0).

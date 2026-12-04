@@ -230,6 +230,65 @@ function figCx(box, v) {
   sR.addEventListener('input', sched); if (sE) sE.addEventListener('input', sched); draw();
 }
 
+
+/* ---------- figures dels capítols (pàgina Teoria) ---------- */
+// ε–δ: f(x)=x² amb un forat a x=1 i f(1)=2, per veure que el límit no depèn de f(1)
+function figEps(box) {
+  box = add(box, `<div class="fig">${svgBox()}${slider('ee', 'ε =', 0.05, 1.2, 0.01, 0.6)}${slider('ed', 'el teu δ =', 0.02, 0.7, 0.005, 0.4)}<p class="cap" id="erd"></p></div>`);
+  const svg = box.querySelector('svg'), e = box.querySelector('#ee'), d = box.querySelector('#ed'), rd = box.querySelector('#erd');
+  const f = x => x * x, a = 1, L = 1, S = scale(0.2, 1.8, 0, 3.3);
+  function draw() {
+    const eps = +e.value, del = +d.value, dmax = Math.sqrt(1 + eps) - 1, ok = del <= dmax + 1e-9;
+    box.querySelector('#ee-o').textContent = fmt(eps, 2); box.querySelector('#ed-o').textContent = fmt(del, 3);
+    let g = axes(S);
+    g += `<rect x="${P}" y="${S.sy(L + eps)}" width="${W - 2 * P}" height="${S.sy(L - eps) - S.sy(L + eps)}" class="bandy"/>`;
+    g += `<rect x="${S.sx(a - del)}" y="${P - 14}" width="${S.sx(a + del) - S.sx(a - del)}" height="${H - 2 * P + 22}" class="${ok ? 'bandok' : 'bandno'}"/>`;
+    g += `<path d="${path(f, S)}" class="fn"/>`;
+    const seg = x => Math.min(Math.max(x, a - del), a + del);
+    g += `<path d="${path(x => f(seg(x)), { ...S, x0: a - del, x1: a + del }, 120)}" class="fnb"/>`;
+    g += `<line x1="${P}" y1="${S.sy(L)}" x2="${W - P}" y2="${S.sy(L)}" class="lim"/>`;
+    g += `<circle cx="${S.sx(a)}" cy="${S.sy(L)}" r="5" class="hole"/><circle cx="${S.sx(a)}" cy="${S.sy(2)}" r="5" class="pt"/>`;
+    g += `<text x="${W - P - 4}" y="${S.sy(L + eps) - 4}" class="lbl" text-anchor="end">L + ε</text><text x="${W - P - 4}" y="${S.sy(L - eps) + 14}" class="lbl" text-anchor="end">L − ε</text><text x="${S.sx(a) + 8}" y="${S.sy(2) + 4}" class="lbl">f(1) = 2</text>`;
+    svg.innerHTML = g;
+    rd.innerHTML = G.UI.md(`$f(x)=x^2$ prop de $a=1$, amb $L=1$. Amb ε = ${fmt(eps, 2)} serveix qualsevol δ ≤ <b>${fmt(dmax, 3)}</b>. ` + (ok ? `<b class="c-ok">✓ El teu δ funciona:</b> tota la corba de la franja vertical queda dins la franja horitzontal.` : `<b class="c-no">✗ El teu δ és massa gran:</b> hi ha punts de la franja vertical que surten de la franja horitzontal.`) + ` El punt $f(1)=2$ no compta: el límit no depèn del valor de la funció a $a$.`);
+  }
+  [e, d].forEach(x => x.addEventListener('input', draw)); draw();
+}
+// pla complex: z = r e^{iθ} i z²
+function figPlane(box) {
+  box = add(box, `<div class="fig">${svgBox()}${slider('pr', 'mòdul r =', 0.3, 1.6, 0.01, 1.2)}${slider('pt', 'argument θ =', 0, 6.28, 0.01, 0.7)}<p class="cap" id="prd"></p></div>`);
+  const svg = box.querySelector('svg'), r = box.querySelector('#pr'), t = box.querySelector('#pt'), rd = box.querySelector('#prd');
+  const ox = W / 2, oy = H / 2 + 4, k = 44, X = u => ox + u * k, Y = v => oy - v * k;
+  function draw() {
+    const R = +r.value, th = +t.value, x = R * Math.cos(th), y = R * Math.sin(th), R2 = R * R, x2 = R2 * Math.cos(2 * th), y2 = R2 * Math.sin(2 * th);
+    box.querySelector('#pr-o').textContent = fmt(R, 2); box.querySelector('#pt-o').textContent = fmt(th, 2);
+    let g = '';
+    for (let i = -4; i <= 4; i++) g += `<line x1="${X(i)}" y1="${P - 14}" x2="${X(i)}" y2="${H - 6}" class="gr"/>`;
+    for (let i = -2; i <= 2; i++) g += `<line x1="${P}" y1="${Y(i)}" x2="${W - P}" y2="${Y(i)}" class="gr"/>`;
+    g += `<line x1="${P}" y1="${oy}" x2="${W - P}" y2="${oy}" class="ax"/><line x1="${ox}" y1="${P - 14}" x2="${ox}" y2="${H - 6}" class="ax"/>`;
+    g += `<text x="${W - P}" y="${oy - 6}" class="tk" text-anchor="end">Re</text><text x="${ox + 6}" y="${P - 4}" class="tk">Im</text><text x="${X(1) + 3}" y="${oy + 13}" class="tk">1</text><text x="${ox + 4}" y="${Y(1) - 3}" class="tk">i</text>`;
+    g += `<circle cx="${ox}" cy="${oy}" r="${k}" class="uc"/><circle cx="${ox}" cy="${oy}" r="${R * k}" class="gr2"/>`;
+    const big = th > Math.PI ? 1 : 0, ar = Math.min(0.45, R * 0.6);
+    g += `<path d="M${X(ar)} ${oy} A${ar * k} ${ar * k} 0 ${big} 0 ${X(ar * Math.cos(th))} ${Y(ar * Math.sin(th))}" class="ang"/>`;
+    g += `<line x1="${X(x)}" y1="${oy}" x2="${X(x)}" y2="${Y(y)}" class="lim"/><line x1="${ox}" y1="${Y(y)}" x2="${X(x)}" y2="${Y(y)}" class="lim"/>`;
+    g += `<line x1="${ox}" y1="${oy}" x2="${X(x)}" y2="${Y(y)}" class="vec"/><circle cx="${X(x)}" cy="${Y(y)}" r="5.5" class="pt"/><text x="${X(x) + 8}" y="${Y(y) - 6}" class="lbl">z</text>`;
+    if (Math.abs(x2) < 4.3 && Math.abs(y2) < 2.9) g += `<line x1="${ox}" y1="${oy}" x2="${X(x2)}" y2="${Y(y2)}" class="vec2"/><circle cx="${X(x2)}" cy="${Y(y2)}" r="5" class="pt2"/><text x="${X(x2) + 8}" y="${Y(y2) - 6}" class="lbl">z²</text>`;
+    svg.innerHTML = g;
+    const c = v => fmtC(v, 3);
+    rd.innerHTML = G.UI.md(`$z=re^{i\\theta}$ = ${c({ re: x, im: y })} &nbsp;·&nbsp; $|z|$ = ${fmt(R, 3)}, $\\arg z$ = ${fmt(th, 3)} rad<br><span class="c-sec">$z^2$ = ${c({ re: x2, im: y2 })}</span>: el mòdul s'eleva al quadrat (${fmt(R2, 3)}) i l'angle es duplica (${fmt(2 * th, 3)} rad). La circumferència discontínua és $|z|=1$.`);
+  }
+  [r, t].forEach(x => x.addEventListener('input', draw)); draw();
+}
+const NOCTX = { answer: () => '', onAnswer: () => {}, noAnswer: true };
+function chapter(box, p) {
+  box.innerHTML = '';
+  try {
+    if (p === 'lim') figEps(box);
+    else if (p === 'der') figDer(box, { f: x => x * x * x / 3 - x + 1, fp: x => x * x - 1, x0: 1.5 }, NOCTX);
+    else if (p === 'int') figInt(box, { f: x => 1 + x * x / 2 - x * x * x / 8, a: 0, b: 3 }, false);
+    else if (p === 'cx') figPlane(box);
+  } catch (e) { box.innerHTML = '<p class="cap">No s\'ha pogut dibuixar la figura.</p>'; console.error(e); }
+}
 function render(box, v, ctx) {
   box.innerHTML = '';
   if (!v) return;
@@ -243,5 +302,5 @@ function render(box, v, ctx) {
     else if (v.kind === 'cx') figCx(box, v);
   } catch (e) { box.innerHTML = '<p class="cap">No s\'ha pogut dibuixar la figura.</p>'; console.error(e); }
 }
-G.FIG = { render, fmt, fmtC };
+G.FIG = { render, chapter, fmt, fmtC };
 })(window);
