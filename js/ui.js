@@ -6,6 +6,10 @@ const $ = s => document.querySelector(s);
 const PAGES = { lim: 'Límits', der: 'Derivades', int: 'Integrals', cx: 'Integrals complexes', mix: 'Mix', own: 'El meu exercici', ex: 'Examen', th: 'Teoria' };
 const MATH = ['lim', 'der', 'int', 'cx'];
 const PR = ['lim', 'der', 'int', 'cx', 'mix'];
+// temari de batxillerat (PAU de Catalunya): tot menys les integrals complexes i les racionals d'ampliació
+const NOPAU = new Set(['i-rac2']);
+const isPau = T => T.page !== 'cx' && !NOPAU.has(T.id);
+const pauTag = T => isPau(T) ? '<span class="tag tb" title="Entra al temari de batxillerat (PAU)">Batx.</span>' : '<span class="tag tu" title="No entra a la PAU: nivell universitari">Univ.</span>';
 const TOP = [['pr', 'Pràctica'], ['own', 'El meu exercici'], ['ex', 'Examen'], ['th', 'Teoria']];
 const LV = { 1: 'Fàcil', 2: 'Mitjà', 3: 'Difícil' };
 const ASK = { lim: 'Calcula el límit', der: 'Calcula la derivada', int: 'Calcula la integral', cx: 'Calcula la integral real fent servir variable complexa' };
@@ -165,7 +169,7 @@ function renderSide() {
   if (p === 'mix') {
     h += `<h3>Què hi entra</h3><div class="ty">${MATH.map(k => `<label class="tyi"><input type="checkbox" data-mix="${k}" ${st.mix.includes(k) ? 'checked' : ''}><span><b>${PAGES[k]}</b><small>${st.sel[k].length} de ${types(k).length} tipus (els marcats a la seva pàgina)</small></span></label>`).join('')}</div>`;
   } else {
-    h += `<div class="phead"><h3>Tipus</h3><p class="all"><button data-all="1">Tots</button> · <button data-all="0">Cap</button></p></div><div class="ty">${types(p).map((t, i) => `<label class="tyi tyd"><input type="checkbox" data-ty="${t.id}" ${st.sel[p].includes(t.id) ? 'checked' : ''}><span><b><span>${p === 'cx' ? (i + 1) + '. ' : ''}${md(t.name)}</span>${tstat(t.id)}</b><small>${md(t.desc.replace(/\.$/, ''))}</small></span></label>`).join('')}</div>`;
+    h += `<div class="phead"><h3>Tipus</h3><p class="all"><button data-all="1">Tots</button> · <button data-all="0">Cap</button></p></div><div class="ty">${types(p).map((t, i) => `<label class="tyi tyd"><input type="checkbox" data-ty="${t.id}" ${st.sel[p].includes(t.id) ? 'checked' : ''}><span><b><span>${p === 'cx' ? (i + 1) + '. ' : ''}${md(t.name)} ${pauTag(t)}</span>${tstat(t.id)}</b><small>${md(t.desc.replace(/\.$/, ''))}</small></span></label>`).join('')}</div>`;
     if (p === 'cx') h += `<p class="note">Ordenats de menys a més difícil. El nivell canvia els paràmetres dins de cada tipus.</p>`;
   }
   h += `<div class="stats" title="Exercicis resolts en aquesta pàgina"><span><b>${S.ok}</b>sense ajuda</span><span><b>${S.help}</b>amb ajuda</span><span><b>${S.streak}</b>ratxa</span><button class="lnk" id="reset">Posa a zero</button></div>`;
@@ -365,8 +369,8 @@ const thPage = () => String(st.thSel).startsWith('ch-') ? st.thSel.slice(3) : (t
 const secId = id => 's-' + id;
 function renderTheoryIndex() {
   const cp = thPage();
-  $('#side').innerHTML = `<div class="phead"><h3>Capítols</h3></div>` + MATH.map(p => `<div class="chx${p === cp ? ' open' : ''}" style="--mat:var(--c-${p})"><button class="chh" data-thsel="ch-${p}"><span class="chn">${G.CH[p].n}</span>${G.CH[p].title}</button>
-    ${p === cp ? `<div class="ix"><button data-thsel="ch-${p}" aria-current="${st.thSel === 'ch-' + p}"><span>Conceptes i teoremes</span></button>${types(p).map((t, i) => `<button data-thsel="${t.id}" aria-current="${st.thSel === t.id}"><span>${p === 'cx' ? (i + 1) + '. ' : ''}${md(t.name)}</span>${tstat(t.id)}</button>`).join('')}</div>` : ''}</div>`).join('');
+  $('#side').innerHTML = `<div class="phead"><h3>Capítols</h3></div>` + MATH.map(p => `<div class="chx${p === cp ? ' open' : ''}" style="--mat:var(--c-${p})"><button class="chh" data-thsel="ch-${p}"><span class="chn">${G.CH[p].n}</span>${G.CH[p].title}${p === 'cx' ? ' <span class="tag tu" title="No entra a la PAU">Univ.</span>' : ''}</button>
+    ${p === cp ? `<div class="ix"><button data-thsel="ch-${p}" aria-current="${st.thSel === 'ch-' + p}"><span>Conceptes i teoremes</span></button>${types(p).map((t, i) => `<button data-thsel="${t.id}" aria-current="${st.thSel === t.id}"><span>${p === 'cx' ? (i + 1) + '. ' : ''}${md(t.name)} ${pauTag(t)}</span>${tstat(t.id)}</button>`).join('')}</div>` : ''}</div>`).join('');
 }
 const shuf = a => { const b = a.map((x, i) => [x, i]); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 function quizHTML(list, key) {
@@ -378,12 +382,12 @@ function renderTheoryPage() {
   const p = thPage(), C = G.CH[p], P = $('#ex'), list = types(p), k = MATH.indexOf(p);
   if (thChap !== p) {
     thChap = p;
-    P.innerHTML = `<article class="tpage chap"><p class="meta">Capítol ${C.n} de ${MATH.length}</p><h2>${C.title}</h2><p class="lead">${md(C.lead)}</p>
+    P.innerHTML = `<article class="tpage chap"><p class="meta">Capítol ${C.n} de ${MATH.length}</p><h2>${C.title}</h2>${p === 'cx' ? '<p class="pnote"><span class="tag tu">Univ.</span> Tot aquest capítol és de nivell universitari: no entra a la PAU.</p>' : `<p class="pnote">Les etiquetes indiquen què entra a la PAU: <span class="tag tb">Batx.</span> temari de batxillerat, <span class="tag tu">Univ.</span> ampliació universitària.</p>`}<p class="lead">${md(C.lead)}</p>
       <section class="tsec" id="${secId('ch-' + p)}"><div class="sh"><h3>Conceptes i teoremes</h3></div>
         <div class="txt">${md(C.intro)}</div><div class="figbox"></div>
         <aside class="conn"><span class="bt">Connexions</span>${md(C.conn)}</aside><aside class="hist"><span class="bt">Una mica d'història</span>${md(C.hist)}</aside>
         ${quizHTML(C.quiz, 'ch-' + p)}</section>
-      ${list.map((T, i) => `<section class="tsec" id="${secId(T.id)}" data-ty="${T.id}"><div class="sh"><h3>${p === 'cx' ? (i + 1) + '. ' : ''}${md(T.name)}</h3><button class="btn ghost" data-prac="${T.id}">Practica aquest tipus →</button></div><p class="lead2">${md(T.desc)}</p><div class="tb"><p class="cap">Carregant…</p></div></section>`).join('')}
+      ${list.map((T, i) => `<section class="tsec" id="${secId(T.id)}" data-ty="${T.id}"><div class="sh"><h3>${p === 'cx' ? (i + 1) + '. ' : ''}${md(T.name)} ${pauTag(T)}</h3><button class="btn ghost" data-prac="${T.id}">Practica aquest tipus →</button></div><p class="lead2">${md(T.desc)}</p><div class="tb"><p class="cap">Carregant…</p></div></section>`).join('')}
       <nav class="pn">${k > 0 ? `<button data-thsel2="ch-${MATH[k - 1]}">← ${G.CH[MATH[k - 1]].title}</button>` : '<span></span>'}${k < MATH.length - 1 ? `<button data-thsel2="ch-${MATH[k + 1]}">${G.CH[MATH[k + 1]].title} →</button>` : '<span></span>'}</nav></article>`;
     G.FIG.chapter(P.querySelector(`#${secId('ch-' + p)} .figbox`), p);
     if (thObs) thObs.disconnect();
@@ -539,7 +543,7 @@ $('#side').addEventListener('click', e => {
 let EXM = null, timerId = 0;
 const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const nota = (ok, n) => String(Math.round(ok / n * 100) / 10).replace('.', ',');
-const examPool = () => G.TYPES.filter(t => st.exam.pages.includes(t.page) && st.sel[t.page].includes(t.id));
+const examPool = () => G.TYPES.filter(t => !t.prob && st.exam.pages.includes(t.page) && st.sel[t.page].includes(t.id) && (!st.exam.pau || isPau(t)));
 function startExam() {
   const pool = examPool(); if (!pool.length) return;
   const items = [];
@@ -582,8 +586,9 @@ function renderExam() {
     P.innerHTML = `<article class="card esetup"><header><h2>Mode examen</h2><p class="meta">Sense pistes ni solucions. Pots anar endavant i enrere i canviar respostes; la correcció arriba quan lliures.</p></header><div class="body">
       <h3>Quants exercicis de cada nivell?</h3>
       <div class="elv">${[1, 2, 3].map((l, k) => `<div><span>${LV[l]}</span><div class="stp"><button data-estep="${k}" data-d="-1" aria-label="Un menys">−</button><b>${n[k]}</b><button data-estep="${k}" data-d="1" aria-label="Un més">+</button></div></div>`).join('')}<div class="tot"><span>Total</span><b>${tot}</b></div></div>
-      <h3>Temes</h3><div class="echk">${MATH.map(k => `<label class="chk"><input type="checkbox" data-epg="${k}" ${st.exam.pages.includes(k) ? 'checked' : ''}> ${PAGES[k]} <small>(${st.sel[k].length} tipus marcats)</small></label>`).join('')}</div>
-      <p class="note">Surten els tipus que tens marcats a la pàgina de cada tema.</p>
+      <label class="pausw"><input type="checkbox" data-epau="1" ${st.exam.pau ? 'checked' : ''}><span class="tgl" aria-hidden="true"></span><span><b>Batxillerat</b> — només temari de la PAU<small>Deixa fora les integrals complexes i les racionals d'ampliació (les marcades <span class="tag tu">Univ.</span>).</small></span></label>
+      <h3>Temes</h3><div class="echk">${MATH.map(k => { const off = st.exam.pau && k === 'cx', nk = st.sel[k].filter(id => !st.exam.pau || isPau(typeById(id))).length; return `<label class="chk${off ? ' off' : ''}"><input type="checkbox" data-epg="${k}" ${st.exam.pages.includes(k) && !off ? 'checked' : ''} ${off ? 'disabled' : ''}> ${PAGES[k]} <small>(${off ? 'no entra a la PAU' : nk + ' tipus marcats'})</small></label>`; }).join('')}</div>
+      <p class="note">Surten els tipus que tens marcats a la pàgina de cada tema${st.exam.pau ? ', només els de batxillerat' : ''}.</p>
       <h3>Temps</h3><div class="seg sm">${[0, 10, 20, 30, 45, 60].map(m => `<button data-etime="${m}" aria-pressed="${st.exam.time === m}">${m ? m + ' min' : 'Sense límit'}</button>`).join('')}</div>
       <div class="estart"><button class="btn big" data-estart="1" ${tot && pool.length ? '' : 'disabled'}>Comença l'examen (${tot} exercicis)</button></div>
       <h3>Exàmens fets</h3>${(st.ehist || []).length ? `<ol class="ehist">${st.ehist.map(h => `<li><b>${nota(h.ok, h.n)}</b><span>${h.ok}/${h.n} correctes · ${h.d}</span></li>`).join('')}</ol>` : `<p class="note">Encara no n'has fet cap.</p>`}</div></article>`;
@@ -625,6 +630,7 @@ $('#ex').addEventListener('click', e => {
 });
 $('#ex').addEventListener('change', e => {
   if (st.page !== 'ex') return; const t = e.target;
+  if (t.dataset.epau) { st.exam.pau = t.checked; save(); renderExam(); return; }
   if (t.dataset.epg) { const s2 = new Set(st.exam.pages); t.checked ? s2.add(t.dataset.epg) : s2.delete(t.dataset.epg); st.exam.pages = MATH.filter(k => s2.has(k)); save(); renderExam(); }
 });
 

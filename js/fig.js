@@ -48,27 +48,70 @@ function axes(S) {
 }
 const add = (box, h) => { const w = el(h); box.append(w); return w; };
 const svgBox = () => `<svg viewBox="0 0 ${W} ${H}" class="plot"></svg>`;
+// llegenda: cada mostra reutilitza la mateixa classe SVG que la figura, i per tant el mateix color
+function lgd(items) {
+  const sw = (cls, k) => {
+    const g = k === 'dot' ? `<circle cx="11" cy="7" r="4.5" class="${cls}"/>` : k === 'x' ? `<path d="M7 3L15 11M7 11L15 3" class="${cls}"/>`
+      : k === 'rect' ? `<rect x="3" y="1" width="16" height="12" class="${cls}"/>` : `<line x1="1" y1="7" x2="21" y2="7" class="${cls}"/>`;
+    return `<svg class="sw" viewBox="0 0 22 14" aria-hidden="true">${g}</svg>`;
+  };
+  return `<div class="lgd">${items.filter(Boolean).map(([cls, label, k]) => `<span>${sw(cls, k)}${label}</span>`).join('')}</div>`;
+}
 function slider(id, label, min, max, step, val) { return `<label class="sl"><span>${label}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><output id="${id}-o"></output></label>`; }
 
 /* ---------- límits ---------- */
+// estimació numèrica d'un límit lateral (s = -1 esquerra, +1 dreta)
+function latLim(f, a, s) {
+  const v = h => { try { return f(a + s * h); } catch (e) { return NaN; } };
+  const f4 = v(1e-4), f5 = v(1e-5), f6 = v(1e-6);
+  if (![f4, f5, f6].every(isFinite)) return NaN;
+  if (Math.abs(f6) > 1e4 && Math.abs(f6) > 5 * Math.abs(f4)) return f6 > 0 ? Infinity : -Infinity;
+  return f5 + (f5 - f4) * 1e-5 / (1e-4 - 1e-5);
+}
+const near = (x, y) => (x === y) || (isFinite(x) && isFinite(y) && Math.abs(x - y) < 1e-3 * Math.max(1, Math.abs(y)));
 function figLim(box, v) {
   const inf = !isFinite(v.a);
-  box = add(box, `<div class="fig">${svgBox()}${inf ? slider('zx', 'Fins a x =', 1, 4, 0.01, 1.5) : slider('zd', 'Zoom: δ =', -3, 0.3, 0.01, -0.3)}<table class="tbl" id="ltab"></table><p class="cap">${inf ? 'Allunya la finestra: el valor de f(x) s\'estabilitza (o no).' : 'Apropa\'t al punt: la taula mostra f(x) a banda i banda.'}</p></div>`);
-  const svg = box.querySelector('svg'), sl = box.querySelector('input'), out = box.querySelector('output'), tab = box.querySelector('#ltab');
+  box = add(box, `<div class="fig">${svgBox()}<div id="llg"></div>${inf ? slider('zx', 'Fins a x =', 1, 4, 0.01, 1.5) : slider('zd', 'Zoom: δ =', -3, 0.3, 0.01, -0.3)}<table class="tbl" id="ltab"></table><div id="lsum"></div><p class="cap">${inf ? 'Allunya la finestra: el valor de f(x) s\'estabilitza (o no).' : 'Apropa\'t al punt per cada costat: en blau, per l\'esquerra; en taronja, per la dreta.'}</p></div>`);
+  const svg = box.querySelector('svg'), sl = box.querySelector('input'), out = box.querySelector('output'), tab = box.querySelector('#ltab'), sumBox = box.querySelector('#lsum');
   const L = typeof v.L === 'number' && isFinite(v.L) ? v.L : null;
+  const fa = !inf ? (() => { try { const y = v.f(v.a); return isFinite(y) ? y : null; } catch (e) { return null; } })() : null;
+  const right = v.side === 1, left = v.side === -1;
+  const Lm = inf || right ? NaN : latLim(v.f, v.a, -1), Lp = inf || left ? NaN : latLim(v.f, v.a, 1);
+  const aT = inf ? 'a' : fmt(v.a, 4).replace(',', '{,}'), holeOn = L !== null && (fa === null || !near(fa, L));
+  const show = y => !isFinite(y) ? (y > 0 ? '+\\infty' : y < 0 ? '-\\infty' : '\\nexists') : (L !== null && near(y, L) ? fmt(L, 4).replace(',', '{,}') : '\\approx ' + fmt(y, 4).replace(',', '{,}'));
+  box.querySelector('#llg').innerHTML = inf ? lgd([['fn', 'f(x)'], L !== null && ['lim', 'L (límit)']])
+    : lgd([!right && ['fnL', 'per l\'esquerra (x → a⁻)'], !left && ['fnR', 'per la dreta (x → a⁺)'], L !== null && ['lim', 'L (límit)'], holeOn && ['hole', 'forat: f no hi val L', 'dot'], fa !== null && ['pt', 'f(a)', 'dot']]);
+  if (!inf) {
+    const both = !right && !left, eq = both && (near(Lm, Lp) || (Lm === Lp));
+    const concl = right || left ? `$\\lim_{x\\to ${aT}^{${right ? '+' : '-'}}}f(x)=${show(right ? Lp : Lm)}$`
+      : eq ? `Els laterals coincideixen: $\\lim_{x\\to ${aT}}f(x)=${show(Lm)}$` : `Els laterals són diferents: $\\lim_{x\\to ${aT}}f(x)$ <b>no existeix</b>`;
+    sumBox.innerHTML = G.UI.md(`<ol class="lsteps"><li><b>Valor al punt:</b> ${fa !== null ? `$f(${aT})=${fmt(fa, 4).replace(',', '{,}')}$` : `$f(${aT})$ no està definida`}</li>${right ? '' : `<li class="sL"><b>Per l'esquerra:</b> $\\lim_{x\\to ${aT}^-}f(x)=${show(Lm)}$</li>`}${left ? '' : `<li class="sR"><b>Per la dreta:</b> $\\lim_{x\\to ${aT}^+}f(x)=${show(Lp)}$</li>`}<li><b>Conclusió:</b> ${concl}</li></ol>`);
+  }
   function draw() {
     let x0, x1, xs;
     if (inf) { const X = 10 ** +sl.value; const sg = v.a > 0 ? 1 : -1; x0 = sg > 0 ? 0 : -X; x1 = sg > 0 ? X : 0; out.textContent = (sg > 0 ? '' : '−') + fmt(X, 0); xs = [2, 3, 4, 5].map(k => sg * 10 ** k); }
-    else { const d = 10 ** +sl.value; x0 = v.side === 1 ? v.a : v.a - d; x1 = v.a + d; out.textContent = fmt(d, 4); xs = v.side === 1 ? [d, d / 10, d / 100, d / 1000].map(t => v.a + t) : [d / 10, d / 1000].map(t => v.a + t).concat([d / 10, d / 1000].map(t => v.a - t)); }
+    else { const d = 10 ** +sl.value; x0 = right ? v.a : v.a - d; x1 = left ? v.a : v.a + d; out.textContent = fmt(d, 4); xs = []; }
     const [y0, y1] = autoY([v.f], x0, x1, L !== null ? [L] : []);
     const S = scale(x0, x1, y0, y1);
     let s = axes(S);
     if (L !== null) s += `<line x1="${P}" y1="${S.sy(L)}" x2="${W - P}" y2="${S.sy(L)}" class="lim"/><text x="${W - P}" y="${S.sy(L) - 5}" class="lbl" text-anchor="end">L = ${fmt(L)}</text>`;
-    if (!inf) s += `<line x1="${S.sx(v.a)}" y1="${P - 14}" x2="${S.sx(v.a)}" y2="${H - P + 8}" class="lim"/>`;
-    s += `<path d="${path(v.f, S)}" class="fn"/>`;
-    if (!inf && L !== null) s += `<circle cx="${S.sx(v.a)}" cy="${S.sy(L)}" r="5" class="hole"/>`;
+    if (inf) { s += `<path d="${path(v.f, S)}" class="fn"/>`; svg.innerHTML = s;
+      tab.innerHTML = '<tr><th>x</th><th>f(x)</th></tr>' + xs.map(x => `<tr><td>${fmt(x, 6)}</td><td>${fmt(v.f(x), 6)}</td></tr>`).join(''); return; }
+    const d = 10 ** +sl.value;
+    s += `<line x1="${S.sx(v.a)}" y1="${P - 14}" x2="${S.sx(v.a)}" y2="${H - P + 8}" class="gr2"/>`;
+    if (!right) s += `<path d="${path(v.f, { ...S, x1: v.a - 1e-9 })}" class="fnL"/>`;
+    if (!left) s += `<path d="${path(v.f, { ...S, x0: v.a + 1e-9 })}" class="fnR"/>`;
+    const pts = [];
+    if (!right) pts.push(...[d / 2, d / 10].map(t => [v.a - t, 'L']));
+    if (!left) pts.push(...[d / 2, d / 10].map(t => [v.a + t, 'R']));
+    for (const [x, k] of pts) { const y = v.f(x); if (isFinite(y) && y >= S.y0 && y <= S.y1) s += `<circle cx="${S.sx(x)}" cy="${S.sy(y)}" r="4" class="pt${k}"/>`; }
+    if (holeOn) s += `<circle cx="${S.sx(v.a)}" cy="${S.sy(L)}" r="5" class="hole"/>`;
+    if (fa !== null && fa >= S.y0 && fa <= S.y1) s += `<circle cx="${S.sx(v.a)}" cy="${S.sy(fa)}" r="5" class="pt"/>`;
     svg.innerHTML = s;
-    tab.innerHTML = '<tr><th>x</th><th>f(x)</th></tr>' + xs.map(x => `<tr><td>${fmt(x, 6)}</td><td>${fmt(v.f(x), 6)}</td></tr>`).join('');
+    const row = (x, k) => `<tr class="r${k}"><td>${fmt(x, 6)}</td><td>${fmt(v.f(x), 6)}</td></tr>`;
+    tab.innerHTML = '<tr><th>x</th><th>f(x)</th></tr>'
+      + (right ? '' : `<tr class="rL gh"><td colspan="2">per l'esquerra, x → a⁻</td></tr>` + [d / 2, d / 10].map(t => row(v.a - t, 'L')).join(''))
+      + (left ? '' : `<tr class="rR gh"><td colspan="2">per la dreta, x → a⁺</td></tr>` + [d / 2, d / 10].map(t => row(v.a + t, 'R')).join(''));
   }
   sl.addEventListener('input', draw); draw();
 }
@@ -97,7 +140,7 @@ function figCircle(box) {
 function figDer(box, v, ctx) {
   const pos = v.dom && v.dom.every(t => t > 0), lo = pos ? Math.max(0.02, Math.min(...v.dom) - 0.3) : v.x0 - 2.5, hi = pos ? Math.max(...v.dom) + 0.5 : v.x0 + 2.5;
   box = add(box, `<div class="fig">${svgBox()}${slider('dx0', 'Punt a =', lo + 0.2, hi - 0.2, 0.01, Math.min(Math.max(v.x0, lo + 0.2), hi - 0.2))}${slider('dh', 'h =', -1.5, 1.5, 0.01, 1.2)}
-    <p class="cap" id="drd"></p>${ctx.noAnswer ? '<input type="checkbox" id="dcmp" hidden>' : `<label class="chk"><input type="checkbox" id="dcmp"> Compara $f'$ amb la teva resposta</label>`}</div>`);
+    <div id="dlg"></div><p class="cap" id="drd"></p>${ctx.noAnswer ? '<input type="checkbox" id="dcmp" hidden>' : `<label class="chk"><input type="checkbox" id="dcmp"> Compara $f'$ amb la teva resposta</label>`}</div>`);
   G.UI.tx(box);
   const svg = box.querySelector('svg'), a = box.querySelector('#dx0'), h = box.querySelector('#dh'), rd = box.querySelector('#drd'), cmp = box.querySelector('#dcmp');
   function draw() {
@@ -115,6 +158,7 @@ function figDer(box, v, ctx) {
     if (isFinite(fa)) s += `<circle cx="${S.sx(x0)}" cy="${S.sy(fa)}" r="5" class="pt"/>`;
     if (isFinite(fb)) s += `<circle cx="${S.sx(x0 + hh)}" cy="${S.sy(fb)}" r="5" class="pt2"/>`;
     svg.innerHTML = s;
+    box.querySelector('#dlg').innerHTML = lgd([['fn', 'f(x)'], ['sec', 'secant (a, a + h)'], ['tan', 'tangent a x = a'], ['pt', 'punt a', 'dot'], ['pt2', 'punt a + h', 'dot'], cmp.checked && ['fp', 'f′(x) correcta'], cmp.checked && uf && ['uf', 'la teva resposta']]);
     rd.innerHTML = `pendent de la secant <b class="c-sec">${fmt(m)}</b> → pendent de la tangent f′(a) = <b>${fmt(m0)}</b>` + (cmp.checked ? `<br><span class="c-fp">— f′(x) correcta</span> &nbsp; <span class="c-uf">--- la teva resposta</span>${uf ? '' : ' (encara no hi ha cap resposta vàlida al quadre)'}` : '');
   }
   [a, h, cmp].forEach(e => e.addEventListener('input', draw)); ctx.onAnswer(() => { if (cmp.checked) draw(); }); draw();
@@ -144,7 +188,7 @@ function figInt(box, v, tfc) {
   const a = v.a, b = v.b, pad = (b - a) * 0.25, x0 = tfc ? Math.min(a, -1.5) - 0.3 : a - pad, x1 = tfc ? Math.max(a, 2.5) + 0.3 : b + pad;
   const h = v.g ? (x => v.f(x) - v.g(x)) : v.f;
   const exact = K.simpson(h, a, b, 2000);
-  box = add(box, `<div class="fig"><div class="seg2" role="group"><button data-m="r" aria-pressed="${!tfc}">Sumes de Riemann</button><button data-m="g" aria-pressed="${!!tfc}">Funció àrea (TFC)</button></div>${svgBox()}
+  box = add(box, `<div class="fig"><div class="seg2" role="group"><button data-m="r" aria-pressed="${!tfc}">Sumes de Riemann</button><button data-m="g" aria-pressed="${!!tfc}">Funció àrea (TFC)</button></div>${svgBox()}<div id="ilg"></div>
     <div id="ir">${slider('in', 'n =', 1, 80, 1, 6)}<div class="seg2 sm" role="group"><button data-r="l">esquerra</button><button data-r="m" aria-pressed="true">punt mig</button><button data-r="d">dreta</button></div></div>
     <div id="ig">${slider('ix', 'x =', tfc ? x0 + 0.3 : a, tfc ? x1 - 0.3 : b, 0.01, tfc ? (a + x1) / 2 : (a + b) / 2)}</div><p class="cap" id="ird"></p></div>`);
   const svg = box.querySelector('svg'), rd = box.querySelector('#ird');
@@ -180,6 +224,7 @@ function figInt(box, v, tfc) {
     }
     s += `<path d="${path(v.f, S)}" class="fn"/>` + (v.g ? `<path d="${path(v.g, S)}" class="fn2"/>` : '');
     svg.innerHTML = s;
+    box.querySelector('#ilg').innerHTML = lgd([['fn', 'f(x)'], v.g && ['fn2', 'g(x)'], mode === 'r' ? ['rp', 'rectangle per sobre de l\'eix (suma)', 'rect'] : ['rp', 'àrea acumulada fins a x', 'rect'], mode === 'r' && !v.g && ['rn', 'rectangle per sota (resta)', 'rect'], mode === 'g' && ['gf', 'G(x) = ∫ f'], mode === 'g' && ['pt2', '(x, G(x))', 'dot']]);
   }
   box.addEventListener('input', draw);
   box.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; if (t.dataset.m) mode = t.dataset.m; if (t.dataset.r) rule = t.dataset.r; draw(); });
@@ -191,6 +236,7 @@ function figCx(box, v) {
   box = add(box, `<div class="fig">${svgBox().replace('class="plot"', 'class="plot cxp"')}${slider('cR', v.param === 'r' ? 'Radi r =' : 'R =', v.Rmin, v.Rmax, 0.01, v.R)}${hasEps ? slider('cE', 'ε =', v.epsMin, v.epsMax, 0.005, v.eps) : ''}
     <table class="tbl cxt" id="ctab"></table><p class="cap" id="cwarn"></p></div>`);
   const svg = box.querySelector('svg'), tab = box.querySelector('#ctab'), warn = box.querySelector('#cwarn');
+  svg.insertAdjacentHTML('afterend', lgd([['ct', 'contorn (amb el sentit)'], ['ctr', 'tram sobre l\'eix real (la integral que busquem)'], ['pin', 'pol de dins', 'dot'], ['pout', 'pol de fora', 'dot'], v.poles.some(p => p.onAxis) && ['pon', 'pol sobre l\'eix (esquivat)', 'x'], v.contour === 'key' && ['cut', 'tall de branca']]));
   const sR = box.querySelector('#cR'), sE = box.querySelector('#cE');
   let raf = 0;
   function draw() {
@@ -234,7 +280,7 @@ function figCx(box, v) {
 /* ---------- figures dels capítols (pàgina Teoria) ---------- */
 // ε–δ: f(x)=x² amb un forat a x=1 i f(1)=2, per veure que el límit no depèn de f(1)
 function figEps(box) {
-  box = add(box, `<div class="fig">${svgBox()}${slider('ee', 'ε =', 0.05, 1.2, 0.01, 0.6)}${slider('ed', 'el teu δ =', 0.02, 0.7, 0.005, 0.4)}<p class="cap" id="erd"></p></div>`);
+  box = add(box, `<div class="fig">${svgBox()}${lgd([['fn', 'f(x) = x²'], ['bandy', 'franja L ± ε', 'rect'], ['bandok', 'franja a ± δ (si funciona)', 'rect'], ['bandno', 'franja a ± δ (si és massa gran)', 'rect'], ['hole', 'forat (1, L)', 'dot'], ['pt', 'f(1) = 2', 'dot']])}${slider('ee', 'ε =', 0.05, 1.2, 0.01, 0.6)}${slider('ed', 'el teu δ =', 0.02, 0.7, 0.005, 0.4)}<p class="cap" id="erd"></p></div>`);
   const svg = box.querySelector('svg'), e = box.querySelector('#ee'), d = box.querySelector('#ed'), rd = box.querySelector('#erd');
   const f = x => x * x, a = 1, L = 1, S = scale(0.2, 1.8, 0, 3.3);
   function draw() {
@@ -256,7 +302,7 @@ function figEps(box) {
 }
 // pla complex: z = r e^{iθ} i z²
 function figPlane(box) {
-  box = add(box, `<div class="fig">${svgBox()}${slider('pr', 'mòdul r =', 0.3, 1.6, 0.01, 1.2)}${slider('pt', 'argument θ =', 0, 6.28, 0.01, 0.7)}<p class="cap" id="prd"></p></div>`);
+  box = add(box, `<div class="fig">${svgBox()}${lgd([['vec', 'z'], ['vec2', 'z²'], ['uc', '|z| = 1'], ['gr2', '|z| = r'], ['ang', 'angle θ']])}${slider('pr', 'mòdul r =', 0.3, 1.6, 0.01, 1.2)}${slider('pt', 'argument θ =', 0, 6.28, 0.01, 0.7)}<p class="cap" id="prd"></p></div>`);
   const svg = box.querySelector('svg'), r = box.querySelector('#pr'), t = box.querySelector('#pt'), rd = box.querySelector('#prd');
   const ox = W / 2, oy = H / 2 + 4, k = 44, X = u => ox + u * k, Y = v => oy - v * k;
   function draw() {

@@ -102,7 +102,7 @@ make(lvl) {
 } });
 
 /* 5. Racionals */
-T.push({ id: 'i-rac', page: 'int', name: 'Funcions racionals', desc: 'Fraccions simples, divisió i $\\arctan$.',
+T.push({ id: 'i-rac', page: 'int', name: 'Funcions racionals', desc: 'Denominador de grau 1 o 2 amb arrels reals: fraccions simples i divisió.',
 make(lvl) {
   if (lvl < 3) {
     let a, b; do { a = ri(-4, 4); b = ri(-4, 4); } while (a === b);
@@ -118,14 +118,6 @@ make(lvl) {
         { p: 'Quant val $B$?', a: N(Bb, fr(p * b + qq, b - a)) }],
       R`Amb $A=${fr(p * a + qq, a - b)}$ i $B=${fr(p * b + qq, b - a)}$: $$\int ${q}\,dx=${Ft}+C.$$`, { dom, a: dom[0], b: dom[3] });
   }
-  if (Math.random() < 0.5) {
-    const p = nz(-3, 3), k = ri(1, 4), qq = p * p + k * k;
-    const q = R`\frac{1}{${poly([1, 2 * p, qq])}}`;
-    return ind(q, x => Math.atan((x + p) / k) / k, R`\frac{1}{${k}}\arctan\frac{${xp(p)}}{${k}}`.replace(R`\frac{1}{1}`, '').replace(R`\frac{${xp(p)}}{1}`, `(${xp(p)})`), x => 1 / (x * x + 2 * p * x + qq),
-      [{ p: 'Completa el quadrat del denominador.', a: C(R`$(${xp(p)})^2+${k * k}$`, [R`$(${xp(p)})^2-${k * k}$`, R`$(${xp(2 * p)})^2+${qq}$`]) },
-        { p: R`Amb $u=${xp(p)}$, la integral és $\int\frac{du}{u^2+${k * k}}$. Quina és la primitiva?`, a: A(u => Math.atan(u / k) / k, R`\frac{1}{${k}}\arctan\frac{u}{${k}}`, { v: 'u' }) }],
-      R`$$\int\frac{dx}{(${xp(p)})^2+${k * k}}=\frac{1}{${k}}\arctan\frac{${xp(p)}}{${k}}+C.$$`, { a: -p - 2, b: -p + 2 });
-  }
   const a = nz(-3, 3), c = ri(-4, 5); if (a * a + c === 0) return this.make(lvl);
   const dom = [0.4, 0.9, 1.6, 2.5, 4].map(t => a + t);
   const q = R`\frac{x^2${pm(c)}}{${xm(a)}}`.replace('+0', '');
@@ -133,6 +125,49 @@ make(lvl) {
     [{ p: 'El grau del numerador és més gran o igual que el del denominador. Què fas primer?', a: C('Dividir els polinomis', ['Descompondre en fraccions simples', 'Integrar per parts'], ['Primer cal que el numerador tingui grau més petit.', '']) },
       { p: R`El quocient de la divisió és $${xp(a)}$. Quin és el residu?`, a: N(a * a + c) }],
     R`$$\frac{x^2${pm(c)}}{${xm(a)}}=${xp(a)}${(a * a + c) < 0 ? '-' : '+'}\frac{${Math.abs(a * a + c)}}{${xm(a)}}\ \Rightarrow\ \int=${sum([[1, 2, 'x^2'], [a, 1, 'x'], [a * a + c, 1, R`\ln|${xm(a)}|`]])}+C.$$`, { dom, a: dom[0], b: dom[3] });
+} });
+
+/* 5b. Racionals d'ampliació (fora de la PAU): arrels complexes i denominadors de grau ≥ 3 */
+T.push({ id: 'i-rac2', page: 'int', name: 'Racionals: ampliació', desc: 'Arrels complexes ($\\arctan$) i denominadors de grau 3 o més.',
+make(lvl) {
+  if (lvl === 1) {
+    const p = nz(-3, 3), k = ri(1, 4), qq = p * p + k * k;
+    const q = R`\frac{1}{${poly([1, 2 * p, qq])}}`;
+    const Ft = k === 1 ? R`\arctan(${xp(p)})` : R`\frac{1}{${k}}\arctan\frac{${xp(p)}}{${k}}`;
+    return ind(q, x => Math.atan((x + p) / k) / k, Ft, x => 1 / (x * x + 2 * p * x + qq),
+      [{ p: 'El denominador no té arrels reals. Completa el quadrat:', a: C(R`$(${xp(p)})^2+${k * k}$`, [R`$(${xp(p)})^2-${k * k}$`, R`$(${xp(2 * p)})^2+${qq}$`]) },
+        { p: R`Amb $u=${xp(p)}$, la integral és $\int\frac{du}{u^2+${k * k}}$. Quina és la primitiva?`, a: A(u => Math.atan(u / k) / k, k === 1 ? R`\arctan u` : R`\frac{1}{${k}}\arctan\frac{u}{${k}}`, { v: 'u' }) }],
+      R`$$\int\frac{dx}{(${xp(p)})^2+${k * k}}=${Ft}+C.$$`, { a: -p - 2, b: -p + 2 });
+  }
+  if (lvl === 2) {
+    const m = nz(-3, 3), n = nz(-4, 4), k = ri(1, 3), k2 = k * k;
+    const at = k === 1 ? R`\arctan x` : R`\arctan\frac{x}{${k}}`;
+    const q = R`\frac{${poly([m, n])}}{x^2+${k2}}`;
+    const Ft = sum([[m, 2, R`\ln(x^2+${k2})`], [n, k, at]]);
+    return ind(q, x => m / 2 * Math.log(x * x + k2) + n / k * Math.atan(x / k), Ft, x => (m * x + n) / (x * x + k2),
+      [{ p: R`Separa en dues fraccions: $\frac{${cf(m, 'x')}}{x^2+${k2}}+\frac{${n}}{x^2+${k2}}$. Primitiva de la primera (és de tipus $\ln$):`, a: A(x => m / 2 * Math.log(x * x + k2), sum([[m, 2, R`\ln(x^2+${k2})`]])) },
+        { p: 'I de la segona (és de tipus $\\arctan$):', a: A(x => n / k * Math.atan(x / k), sum([[n, k, at]])) }],
+      R`$$\int ${q}\,dx=${Ft}+C.$$`, { a: -2, b: 2 });
+  }
+  if (Math.random() < 0.5) {
+    const k = ri(1, 3), k2 = k * k, dom = [0.5, 1.2, 2, 3, 4.5];
+    const q = R`\frac{1}{x(x^2+${k2})}`;
+    const Ft = sum([[1, k2, R`\ln|x|`], [-1, 2 * k2, R`\ln(x^2+${k2})`]]);
+    return ind(q, x => Math.log(Math.abs(x)) / k2 - Math.log(x * x + k2) / (2 * k2), Ft, x => 1 / (x * (x * x + k2)),
+      [{ p: R`Descompon: $\frac{1}{x(x^2+${k2})}=\frac{A}{x}+\frac{Bx+C}{x^2+${k2}}$. Quant val $A$?`, a: N(1 / k2, fr(1, k2)), h: [R`Multiplica per $x$ i fes $x=0$.`] },
+        { p: 'I $B$? (compara els coeficients de $x^2$)', a: N(-1 / k2, fr(-1, k2)) }],
+      R`Amb $A=${fr(1, k2)}$, $B=${fr(-1, k2)}$ i $C=0$: $$\int ${q}\,dx=${Ft}+C.$$`, { dom, a: dom[0], b: dom[3] });
+  }
+  let a, b, c; do { [a, b, c] = [ri(-3, 3), ri(-3, 3), ri(-3, 3)]; } while (a === b || b === c || a === c);
+  [a, b, c] = [a, b, c].sort((u, w) => u - w);
+  const co = [[a, (a - b) * (a - c)], [b, (b - a) * (b - c)], [c, (c - a) * (c - b)]];
+  const q = R`\frac{1}{${fac(a)}${fac(b)}${fac(c)}}`;
+  const Ft = sum(co.map(([r, d]) => [1, d, R`\ln|${xm(r)}|`]));
+  const dom = [0.4, 0.9, 1.6, 2.5, 4].map(t => c + t);
+  return ind(q, x => co.reduce((t, [r, d]) => t + Math.log(Math.abs(x - r)) / d, 0), Ft, x => 1 / ((x - a) * (x - b) * (x - c)),
+    [{ p: R`Descompon en tres fraccions: $\frac{A}{${xm(a)}}+\frac{B}{${xm(b)}}+\frac{C}{${xm(c)}}$. Quant val $A$?`, a: N(1 / co[0][1], fr(1, co[0][1])), h: [R`Multiplica per $${fac(a)}$ i fes $x=${a}$.`] },
+      { p: 'I $B$?', a: N(1 / co[1][1], fr(1, co[1][1])) }, { p: 'I $C$?', a: N(1 / co[2][1], fr(1, co[2][1])) }],
+    R`Amb $A=${fr(1, co[0][1])}$, $B=${fr(1, co[1][1])}$ i $C=${fr(1, co[2][1])}$: $$\int ${q}\,dx=${Ft}+C.$$`, { dom, a: dom[0], b: dom[3] });
 } });
 
 /* 6. Definides */
