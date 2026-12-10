@@ -37,8 +37,10 @@ function autoLR(t) {
   for (let i = 0; i < t.length; i++) o += mark.has(i) ? (t[i] === '(' ? '\\left(' : '\\right)') : t[i];
   return o;
 }
+// coeficients ±1 escrits pels generadors (1x, -1\cos x, \sqrt{1x^2…}) → x, -\cos x…; només a la presentació
+const tidy = t => String(t).replace(/(^|[-+={(\[\s])1(?=[a-zA-Z(]|\\(?:sin|cos|tan|ln|log|sqrt|arctan|arcsin|arccos|pi|left)\b)/g, (m, a, i, s) => /\\cdot\s*$|[\d.,]\s*$/.test(s.slice(0, i + (a ? a.length : 0)).replace(/\s$/, a === ' ' ? '' : '')) && a === ' ' ? m : a);
 function texHTML(t, display) {
-  try { return ML.convertLatexToMarkup(autoLR(t), { defaultMode: display ? 'math' : 'inline-math' }); } catch (e) { return `<code>${esc(t)}</code>`; }
+  try { return ML.convertLatexToMarkup(autoLR(tidy(t)), { defaultMode: display ? 'math' : 'inline-math' }); } catch (e) { return `<code>${esc(t)}</code>`; }
 }
 function gloss(s) {
   return s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, k, t) => {
@@ -150,7 +152,7 @@ function renderHome() {
     <div class="hcard hpr"><h3>Pràctica</h3><p>Exercicis generats a l'atzar, sempre diferents. Tries els tipus i el nivell, i els resols directament o pas a pas amb pistes, amb la teoria al costat.</p>
       <div class="hchips">${PR.map(k => `<a href="#${HASHOF[k]}" data-p="${k}">${PAGES[k]}</a>`).join('')}</div>${done ? `<p class="hnote">Portes ${done} exercici${done === 1 ? '' : 's'} resolt${done === 1 ? '' : 's'}.</p>` : ''}</div>
     ${card('#propi', 'hown', 'El meu exercici', 'Escriu el teu propi límit, derivada, primitiva o integral definida i resol-lo amb la mateixa ajuda: pas a pas, pistes, correcció i teoria.')}
-    ${card('#examen', 'hex', 'Examen', "Una prova sense pistes: tries quants exercicis vols de cada nivell, els temes i, si vols, un temps límit. En lliurar-la, nota i correcció detallada.")}
+    ${card('#examen', 'hex', 'Examen', "Tries quants exercicis vols de cada nivell, els temes i, si vols, un temps límit. Sense pistes: només pots demanar el pas següent, i et resta punts. En lliurar-la, nota i correcció detallada.")}
     ${card('#teoria', 'hth', 'Teoria', "L'explicació de cada tipus d'exercici, amb una figura interactiva, la demostració pas a pas i un exemple resolt.")}
   </div></section>`;
 }

@@ -199,7 +199,7 @@ make(lvl) {
   if (lvl === 1) { const a = nz(-4, 5); q = R`\lim_{x\to+\infty}\left(1${a > 0 ? '+' : '-'}\frac{${Math.abs(a)}}{x}\right)^{x}`; f = x => (1 + a / x) ** x; lam = a; lt = String(a); inner = R`x\cdot\frac{${a}}{x}`; }
   else if (lvl === 2) {
     if (Math.random() < 0.5) { const a = nz(-4, 4), b = ri(2, 5); q = R`\lim_{x\to+\infty}\left(1${a > 0 ? '+' : '-'}\frac{${Math.abs(a)}}{x}\right)^{${b}x}`; f = x => (1 + a / x) ** (b * x); lam = a * b; lt = String(lam); inner = R`${b}x\cdot\frac{${a}}{x}`; }
-    else { const a = nz(-4, 5), b = ri(2, 5); at = 0; q = R`\lim_{x\to0}\left(1${a > 0 ? '+' : '-'}${Math.abs(a) === 1 ? '' : Math.abs(a)}x\right)^{\frac{1}{${b}x}}`; f = x => (1 + a * x) ** (1 / (b * x)); lam = a / b; lt = fr(a, b); inner = R`\frac{1}{${b}x}\cdot ${a}x`; }
+    else { const a = nz(-4, 5), b = ri(2, 5); at = 0; q = R`\lim_{x\to0}\left(1${a > 0 ? '+' : '-'}${Math.abs(a) === 1 ? '' : Math.abs(a)}x\right)^{\frac{1}{${b}x}}`; f = x => (1 + a * x) ** (1 / (b * x)); lam = a / b; lt = fr(a, b); inner = R`\frac{1}{${b}x}\cdot ${a < 0 ? '(' + cf(a, 'x') + ')' : cf(a, 'x')}`; }
   } else {
     let a, b; do { a = ri(-4, 4); b = ri(-4, 4); } while (a === b); const c = ri(1, 4);
     q = R`\lim_{x\to+\infty}\left(\frac{${xp(a)}}{${xp(b)}}\right)^{${c === 1 ? '' : c}x}`; f = x => ((x + a) / (x + b)) ** (c * x); lam = c * (a - b); lt = String(lam);
@@ -218,8 +218,8 @@ make(lvl) {
   let q, f, d, dt, v, vt, at = 0, form = R`$\frac00$`, extra = [], sol;
   const a = ri(2, 5), b = nz(-4, 4);
   if (lvl === 1) {
-    if (Math.random() < 0.5) { q = R`\lim_{x\to0}\frac{e^{${a}x}-1}{${b}x}`; f = x => (Math.exp(a * x) - 1) / (b * x); d = x => a * Math.exp(a * x) / b; dt = R`\frac{${a}e^{${a}x}}{${b}}`; v = a / b; vt = fr(a, b); }
-    else { q = R`\lim_{x\to0}\frac{\ln(1+${a}x)}{${b}x}`; f = x => Math.log(1 + a * x) / (b * x); d = x => a / ((1 + a * x) * b); dt = R`\frac{${a}}{${b}(1+${a}x)}`; v = a / b; vt = fr(a, b); }
+    if (Math.random() < 0.5) { q = R`\lim_{x\to0}\frac{e^{${a}x}-1}{${cf(b, 'x')}}`; f = x => (Math.exp(a * x) - 1) / (b * x); d = x => a * Math.exp(a * x) / b; dt = b === 1 ? R`${a}e^{${a}x}` : b === -1 ? R`-${a}e^{${a}x}` : R`\frac{${a}e^{${a}x}}{${b}}`; v = a / b; vt = fr(a, b); }
+    else { q = R`\lim_{x\to0}\frac{\ln(1+${a}x)}{${cf(b, 'x')}}`; f = x => Math.log(1 + a * x) / (b * x); d = x => a / ((1 + a * x) * b); dt = R`\frac{${a}}{${cf(b, '(1+' + a + 'x)')}}`; v = a / b; vt = fr(a, b); }
   } else if (lvl === 2) {
     const k = ri(0, 2);
     if (k === 0) { let c; do { c = nz(-4, 4); } while (c === a); q = R`\lim_{x\to0}\frac{e^{${a}x}-e^{${c === 1 ? '' : c === -1 ? '-' : c}x}}{x}`; f = x => (Math.exp(a * x) - Math.exp(c * x)) / x; d = x => a * Math.exp(a * x) - c * Math.exp(c * x); dt = R`${a}e^{${a}x}${c > 0 ? '-' : '+'}${Math.abs(c) === 1 ? '' : Math.abs(c)}e^{${c === 1 ? '' : c === -1 ? '-' : c}x}`; v = a - c; vt = String(v); }
