@@ -128,6 +128,50 @@ make(lvl) {
     sol: R`${why} Per la dreta $${fNum(right)}$, per l'esquerra $${fNum(left)}$. ${v === DNE ? 'Com que els laterals són diferents, el límit <b>no existeix</b> (hi ha una asímptota vertical).' : R`Tots dos coincideixen: el límit és $${vt}$.`}` };
 } });
 
+/* 5b. Funcions definides a trossos */
+T.push({ id: 'l-tros', page: 'lim', name: 'Funcions a trossos', desc: 'Límit al punt on canvia la definició: límits laterals i, si cal, un paràmetre.',
+make(lvl) {
+  let a, f1, f2, t1, t2, k = null;
+  const cases = (A, B) => R`f(x)=\begin{cases}${A} & \text{si } x<${a}\\ ${B} & \text{si } x\ge ${a}\end{cases}`;
+  if (lvl === 3) {
+    a = nz(-2, 3); const m = nz(-2, 2), b = ri(-4, 4), c = ri(-5, 5);
+    const L = m * a * a + b; k = (L - c) / a;
+    const kt = fr(L - c, a);
+    f1 = x => m * x * x + b; f2 = x => k * x + c;
+    t1 = poly([m, 0, b]);
+    const sgn = v => v ? (v > 0 ? '+' : '') + v : '';
+    t2 = R`kx${sgn(c)}`;
+    const right = cf(a, 'k') + sgn(c), bad1 = cf(a, 'k') + (c ? sgn(-c) : '+' + a), bad2 = cf(-a, 'k') + sgn(c);
+    const q = cases(t1, t2);
+    return { q, ask: R`Donada la funció, quin valor de $k$ fa que existeixi $\lim_{x\to ${a}}f(x)$?`, ans: N(k, kt), fin: R`Quant ha de valer $k$?`,
+      viz: { kind: 'lim', f: x => (x < a ? f1(x) : f2(x)), a, L, param: true },
+      steps: [{ p: R`Límit per l'esquerra ($x<${a}$, primer tros):`, a: N(L, String(L)), h: [R`Substitueix $x=${a}$ a $${t1}$.`] },
+        { p: R`Límit per la dreta ($x\ge ${a}$, segon tros). Depèn de $k$:`, a: C(R`$${right}$`, [R`$${bad1}$`, R`$${bad2}$`]) },
+        { p: 'Perquè el límit existeixi, què ha de passar?', a: C('Els dos límits laterals han de ser iguals', ['$f(a)$ ha de ser 0', 'El límit per la dreta ha de ser 0'], ['', 'No cal: només han de coincidir els laterals.']) }],
+      sol: R`Per l'esquerra: $${L}$. Per la dreta: $${right}$. Igualant: $${right}=${L}\Rightarrow k=${kt}$.` };
+  }
+  a = ri(-2, 3);
+  const eq = Math.random() < 0.5;
+  let Lm;
+  if (lvl === 1) {
+    const m1 = nz(-3, 3), b1 = ri(-4, 4), m2 = nz(-3, 3);
+    Lm = m1 * a + b1; let b2 = eq ? Lm - m2 * a : Lm - m2 * a + nz(-3, 3);
+    f1 = x => m1 * x + b1; f2 = x => m2 * x + b2; t1 = poly([m1, b1]); t2 = poly([m2, b2]);
+  } else {
+    const c = nz(-3, 3); if (a + c === 0) return this.make(lvl);
+    Lm = a + c;
+    const p = nz(-2, 2); let b2 = eq ? Lm - p * a * a : Lm - p * a * a + nz(-3, 3);
+    f1 = x => (x - a) * (x + c) / (x - a); f2 = x => p * x * x + b2;
+    t1 = R`\frac{${poly([1, c - a, -a * c])}}{${xm(a)}}`; t2 = poly([p, 0, b2]);
+  }
+  const Lp = f2(a), v = Math.abs(Lm - Lp) < 1e-9 ? Lm : DNE;
+  return { q: cases(t1, t2), ask: R`Donada la funció, calcula $\lim_{x\to ${a}}f(x)$:`, ans: N(v, v === DNE ? R`\text{no existeix}` : String(v)), fin: R`Quant val el límit? (si no existeix, botó $\nexists$)`,
+    viz: { kind: 'lim', f: x => (x < a ? f1(x) : f2(x)), a, L: v === DNE ? null : v },
+    steps: [{ p: R`Límit per l'esquerra, $x\to ${a}^-$ (fa servir el tros de $x<${a}$):`, a: N(Lm, String(Lm)), h: lvl === 2 ? [R`Substituint surt $\frac00$: factoritza el numerador i simplifica.`] : [R`Substitueix $x=${a}$ a $${t1}$.`] },
+      { p: R`Límit per la dreta, $x\to ${a}^+$ (fa servir el tros de $x\ge ${a}$):`, a: N(Lp, String(Lp)), h: [R`Substitueix $x=${a}$ a $${t2}$.`] }],
+    sol: R`Per l'esquerra el límit és $${Lm}$ i per la dreta, $${Lp}$. ${v === DNE ? 'Com que els laterals són diferents, el límit <b>no existeix</b> (la funció fa un salt).' : R`Coincideixen: $\lim_{x\to ${a}}f(x)=${v}$.`}` };
+} });
+
 /* 6. Trigonomètrics */
 T.push({ id: 'l-trig', page: 'lim', name: 'Límits trigonomètrics', desc: '$\\frac{\\sin u}{u}\\to1$ i infinitèsims equivalents.',
 make(lvl) {

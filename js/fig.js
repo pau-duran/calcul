@@ -69,19 +69,23 @@ function latLim(f, a, s) {
   return f5 + (f5 - f4) * 1e-5 / (1e-4 - 1e-5);
 }
 const near = (x, y) => (x === y) || (isFinite(x) && isFinite(y) && Math.abs(x - y) < 1e-3 * Math.max(1, Math.abs(y)));
-function figLim(box, v) {
+function figLim(box, v, ctx) {
+  const hide = !!(ctx && ctx.hide);   // mentre l'alumne resol, la figura no diu la resposta
   const inf = !isFinite(v.a);
   box = add(box, `<div class="fig">${svgBox()}<div id="llg"></div>${inf ? slider('zx', 'Fins a x =', 1, 4, 0.01, 1.5) : slider('zd', 'Zoom: δ =', -3, 0.3, 0.01, -0.3)}<table class="tbl" id="ltab"></table><div id="lsum"></div><p class="cap">${inf ? 'Allunya la finestra: el valor de f(x) s\'estabilitza (o no).' : 'Apropa\'t al punt per cada costat: en blau, per l\'esquerra; en taronja, per la dreta.'}</p></div>`);
   const svg = box.querySelector('svg'), sl = box.querySelector('input'), out = box.querySelector('output'), tab = box.querySelector('#ltab'), sumBox = box.querySelector('#lsum');
-  const L = typeof v.L === 'number' && isFinite(v.L) ? v.L : null;
+  const L = !hide && typeof v.L === 'number' && isFinite(v.L) ? v.L : null;
   const fa = !inf ? (() => { try { const y = v.f(v.a); return isFinite(y) ? y : null; } catch (e) { return null; } })() : null;
-  const right = v.side === 1, left = v.side === -1;
+  const right = v.side === 1, left = v.side === -1 || (hide && v.param);   // amb paràmetre, no s'ensenya el tros que depèn de k
   const Lm = inf || right ? NaN : latLim(v.f, v.a, -1), Lp = inf || left ? NaN : latLim(v.f, v.a, 1);
   const aT = inf ? 'a' : fmt(v.a, 4).replace(',', '{,}'), holeOn = L !== null && (fa === null || !near(fa, L));
   const show = y => !isFinite(y) ? (y > 0 ? '+\\infty' : y < 0 ? '-\\infty' : '\\nexists') : (L !== null && near(y, L) ? fmt(L, 4).replace(',', '{,}') : '\\approx ' + fmt(y, 4).replace(',', '{,}'));
   box.querySelector('#llg').innerHTML = inf ? lgd([['fn', 'f(x)'], L !== null && ['lim', 'L (límit)']])
-    : lgd([!right && ['fnL', 'per l\'esquerra (x → a⁻)'], !left && ['fnR', 'per la dreta (x → a⁺)'], L !== null && ['lim', 'L (límit)'], holeOn && ['hole', 'forat: f no hi val L', 'dot'], fa !== null && ['pt', 'f(a)', 'dot']]);
-  if (!inf) {
+    : lgd([!right && ['fnL', 'per l\'esquerra (x → a⁻)'], !left && ['fnR', 'per la dreta (x → a⁺)'], L !== null && ['lim', 'L (límit)'], holeOn && ['hole', 'forat: f no hi val L', 'dot'], !hide && fa !== null && ['pt', 'f(a)', 'dot']]);
+  if (!inf && hide) {
+    sumBox.innerHTML = G.UI.md(`<ol class="lsteps"><li><b>Valor al punt:</b> calcula $f(${aT})$, si existeix.</li>${right ? '' : `<li class="sL"><b>Per l'esquerra:</b> mira la corba blava i la taula quan $x\\to ${aT}^-$.</li>`}${left ? '' : `<li class="sR"><b>Per la dreta:</b> mira la corba taronja quan $x\\to ${aT}^+$.</li>`}<li><b>Conclusió:</b> si coincideixen, aquest és el límit; si no, no existeix.</li></ol><p class="cap">Els valors exactes apareixen aquí quan resols l'exercici.</p>`);
+  }
+  if (!inf && !hide) {
     const both = !right && !left, eq = both && (near(Lm, Lp) || (Lm === Lp));
     const concl = right || left ? `$\\lim_{x\\to ${aT}^{${right ? '+' : '-'}}}f(x)=${show(right ? Lp : Lm)}$`
       : eq ? `Els laterals coincideixen: $\\lim_{x\\to ${aT}}f(x)=${show(Lm)}$` : `Els laterals són diferents: $\\lim_{x\\to ${aT}}f(x)$ <b>no existeix</b>`;
@@ -106,7 +110,7 @@ function figLim(box, v) {
     if (!left) pts.push(...[d / 2, d / 10].map(t => [v.a + t, 'R']));
     for (const [x, k] of pts) { const y = v.f(x); if (isFinite(y) && y >= S.y0 && y <= S.y1) s += `<circle cx="${S.sx(x)}" cy="${S.sy(y)}" r="4" class="pt${k}"/>`; }
     if (holeOn) s += `<circle cx="${S.sx(v.a)}" cy="${S.sy(L)}" r="5" class="hole"/>`;
-    if (fa !== null && fa >= S.y0 && fa <= S.y1) s += `<circle cx="${S.sx(v.a)}" cy="${S.sy(fa)}" r="5" class="pt"/>`;
+    if (!hide && fa !== null && fa >= S.y0 && fa <= S.y1) s += `<circle cx="${S.sx(v.a)}" cy="${S.sy(fa)}" r="5" class="pt"/>`;
     svg.innerHTML = s;
     const row = (x, k) => `<tr class="r${k}"><td>${fmt(x, 6)}</td><td>${fmt(v.f(x), 6)}</td></tr>`;
     tab.innerHTML = '<tr><th>x</th><th>f(x)</th></tr>'
@@ -184,7 +188,8 @@ function figImpl(box, v) {
   svg.innerHTML = s + `<path d="${d}" class="fn"/>`;
 }
 /* ---------- integrals: Riemann i funció àrea ---------- */
-function figInt(box, v, tfc) {
+function figInt(box, v, tfc, ctx) {
+  const hide = !!(ctx && ctx.hide) && !tfc;
   const a = v.a, b = v.b, pad = (b - a) * 0.25, x0 = tfc ? Math.min(a, -1.5) - 0.3 : a - pad, x1 = tfc ? Math.max(a, 2.5) + 0.3 : b + pad;
   const h = v.g ? (x => v.f(x) - v.g(x)) : v.f;
   const exact = K.simpson(h, a, b, 2000);
@@ -211,7 +216,7 @@ function figInt(box, v, tfc) {
         const base = v.g ? v.g(t) : 0, top = v.g ? v.f(t) : hy;
         s += `<rect x="${S.sx(xi)}" y="${S.sy(Math.max(base, top))}" width="${Math.max(0.5, S.sx(xi + dx) - S.sx(xi))}" height="${Math.abs(S.sy(base) - S.sy(top))}" class="${hy >= 0 ? 'rp' : 'rn'}"/>`;
       }
-      rd.innerHTML = `Σ f(xᵢ)Δx = <b>${fmt(sum, 5)}</b> &nbsp;·&nbsp; integral = <b>${fmt(exact, 5)}</b> &nbsp;·&nbsp; error = ${fmt(sum - exact, 5)}`;
+      rd.innerHTML = hide ? `Σ f(xᵢ)Δx = <b>${fmt(sum, 5)}</b> &nbsp;·&nbsp; fes més rectangles: la suma s'acosta a la integral (el valor exacte apareix quan resols l'exercici).` : `Σ f(xᵢ)Δx = <b>${fmt(sum, 5)}</b> &nbsp;·&nbsp; integral = <b>${fmt(exact, 5)}</b> &nbsp;·&nbsp; error = ${fmt(sum - exact, 5)}`;
     } else {
       const x = +box.querySelector('#ix').value; box.querySelector('#ix-o').textContent = fmt(x, 2);
       let d = `M${S.sx(a)} ${S.sy(v.g ? v.g(a) : 0)}`; const N = 120;
@@ -231,7 +236,8 @@ function figInt(box, v, tfc) {
   draw();
 }
 /* ---------- pla complex: contorns ---------- */
-function figCx(box, v) {
+function figCx(box, v, ctx) {
+  const hide = !!(ctx && ctx.hide);
   const hasEps = v.contour === 'indent' || v.contour === 'key';
   box = add(box, `<div class="fig">${svgBox().replace('class="plot"', 'class="plot cxp"')}${slider('cR', v.param === 'r' ? 'Radi r =' : 'R =', v.Rmin, v.Rmax, 0.01, v.R)}${hasEps ? slider('cE', 'ε =', v.epsMin, v.epsMax, 0.005, v.eps) : ''}
     <table class="tbl cxt" id="ctab"></table><p class="cap" id="cwarn"></p></div>`);
@@ -264,6 +270,7 @@ function figCx(box, v) {
     svg.innerHTML = s;
     const near = v.poles.some(p => !p.onAxis && minDist(v, p.z, R, eps) < 0.02 * Math.max(R, 1));
     warn.textContent = near ? 'Hi ha un pol sobre el contorn: la integral no està definida en aquesta posició.' : `Pols dins el contorn: ${r.inside.length}. Ple = dins, buit = fora${v.poles.some(p => p.onAxis) ? ', × = sobre l\'eix (esquivat)' : ''}.`;
+    if (hide) { tab.innerHTML = '<tr><td class="cap">Els valors numèrics de cada tram apareixen quan resols l\'exercici. Mentrestant, compta quins pols queden dins del contorn.</td></tr>'; return; }
     tab.innerHTML = '<tr><th>tram</th><th>∫ f(z) dz</th></tr>' + r.pieces.map(q => `<tr class="${q.real ? 'hl' : ''}"><td>${q.name}</td><td>${fmtC(q.val)}</td></tr>`).join('')
       + `<tr class="tot"><td>total ∮</td><td>${fmtC(r.total)}</td></tr><tr class="tot"><td>2πi · Σ Res (dins)</td><td>${fmtC(r.residues)}</td></tr>`;
   }
@@ -339,13 +346,13 @@ function render(box, v, ctx) {
   box.innerHTML = '';
   if (!v) return;
   try {
-    if (v.kind === 'lim') figLim(box, v);
-    else if (v.kind === 'circle') { figCircle(box); figLim(box, v); }
+    if (v.kind === 'lim') figLim(box, v, ctx);
+    else if (v.kind === 'circle') { figCircle(box); figLim(box, v, ctx); }
     else if (v.kind === 'der') figDer(box, v, ctx);
     else if (v.kind === 'impl') figImpl(box, v);
-    else if (v.kind === 'int') figInt(box, v, false);
+    else if (v.kind === 'int') figInt(box, v, false, ctx);
     else if (v.kind === 'tfc') figInt(box, { f: v.f, a: v.a, b: v.a + 2 }, true);
-    else if (v.kind === 'cx') figCx(box, v);
+    else if (v.kind === 'cx') figCx(box, v, ctx);
   } catch (e) { box.innerHTML = '<p class="cap">No s\'ha pogut dibuixar la figura.</p>'; console.error(e); }
 }
 G.FIG = { render, chapter, fmt, fmtC };

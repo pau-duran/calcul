@@ -256,6 +256,7 @@ function hintsFor(s) {
 const started = r => r.i > 0 || r.shown > 0 || r.done || r.tries > 0 || Object.keys(r.hint).length > 0;
 const restartBtn = r => started(r) ? '<button data-act="restart" title="Esborra el que has fet i torna a començar aquest exercici">↺ Torna a començar</button>' : '';
 const helpBox = exam => HELP.replace('</p>', `<br>${exam ? '<span class="keys"><b>Dreceres.</b> <kbd>Enter</kbd> desa i passa al següent exercici.</span>' : KEYS_LINE}</p>`);
+const askTxt = ex => { const a = (ex.ask || ASK[ex.page]).replace(/:\s*$/, ''); return /[?]\s*$/.test(a) ? a : a + ':'; };
 function renderEx() {
   const ex = cur[st.page], P = $('#ex');
   answerCbs = [];
@@ -283,7 +284,7 @@ function renderEx() {
     }).join('') + (r.done ? (r.helped ? '' : doneBanner(ex)) + `<div class="tools">${restartBtn(r)}</div>` + solBox(ex) : '');
   }
   const fresh = P.dataset.exid !== String(ex.uid || (ex.uid = ++uidN)); P.dataset.exid = ex.uid;
-  P.innerHTML = `<div class="card topic${fresh ? ' fade' : ''}"><header><p class="meta">${PAGES[ex.page]} · ${md(ex.type.name)}${ex.lvl ? ' · ' + LV[ex.lvl] : ''}</p><p class="ask">${md((ex.ask || ASK[ex.page]).replace(/:\s*$/, ''))}:</p><div class="stmt">${texHTML(ex.q, true)}</div>
+  P.innerHTML = `<div class="card topic${fresh ? ' fade' : ''}"><header><p class="meta">${PAGES[ex.page]} · ${md(ex.type.name)}${ex.lvl ? ' · ' + LV[ex.lvl] : ''}</p><p class="ask">${md(askTxt(ex))}</p><div class="stmt">${texHTML(ex.q, true)}</div>
     <div class="hrow"><div class="mode" role="group"><button data-mode="directe" aria-pressed="${st.mode === 'directe'}" title="Escrius només el resultat final">Resposta directa</button><button data-mode="seg" aria-pressed="${st.mode === 'seg'}" title="Escrius el resultat final i, si cal, demanes el pas següent ja resolt">Pas següent</button><button data-mode="pas" aria-pressed="${st.mode === 'pas'}" title="Resols l'exercici pas a pas, amb pistes">Pas a pas</button></div>
     <span class="hbtns">${scrBtn()}<button class="btn ${r.done ? '' : 'ghost'}" id="nou2">${ex.own ? 'Proposa\'n un altre' : 'Nou exercici →'}</button></span></div></header>
     <div class="body">${body}</div>${scratchHTML(ex)}</div>`;
@@ -302,7 +303,7 @@ const nrm = t => String(t).replace(/\\left|\\right|\\[,;!]|\s|[{}]/g, '').replac
 function doneBanner(ex) {
   const r = ex.run, ref = md(revealTex(ex.ans));
   if (r.helped) return `<div class="fb rev"><span class="ic">i</span><span class="tx"><b>Resposta:</b> ${ref}</span></div>`;
-  return `<div class="fb ok"><span class="ic">✓</span><span class="tx"><b>Correcte!</b>${r.user ? ` La teva resposta: ${texHTML(r.user, false)}` : ''}${r.user && ex.ans.r && nrm(r.user) !== nrm(ex.ans.r) ? `<span class="you">Forma de referència: ${ref}</span>` : ''}</span></div>`;
+  return `<div class="fb ok"><span class="ic">✓</span><span class="tx"><b>Correcte!</b>${r.user ? ` La teva resposta: ${texHTML(r.user, false)}` : ''}${r.user && ex.ans.r && nrm(r.user) !== nrm(ex.ans.r) ? `<span class="you">Forma de referència: ${ref}</span>` : ''}${r.noC ? `<span class="you">Recorda: en una primitiva escriu sempre la constant, ${texHTML('+C', false)} (a la PAU es valora).</span>` : ''}</span></div>`;
 }
 function feedback(key, res, val) {
   const fb = document.getElementById('fb-' + key); if (!fb) return;
@@ -315,6 +316,7 @@ function feedback(key, res, val) {
 }
 function finish(ex) {
   const r = ex.run; if (r.done) return; r.done = true;
+  if (st.th) setTimeout(renderTheory, 0);   // ara la figura ja pot ensenyar els valors
   if (r.counted) return; r.counted = true;
   const S = st.stats[st.page], T = ex.own ? { ok: 0, n: 0 } : (st.tst[ex.type.id] || (st.tst[ex.type.id] = { ok: 0, n: 0 }));
   T.n++;
@@ -328,13 +330,13 @@ function submit(key) {
   if (key === 'd') {
     const res = K.check(ex.ans, val); ex.run.tries++;
     feedback('d', res, val);
-    if (res.ok) { ex.run.user = val; finish(ex); setTimeout(renderEx, 600); }
+    if (res.ok) { ex.run.user = val; ex.run.noC = ex.ans.t === 'anti' && !/C/.test(val); finish(ex); setTimeout(renderEx, 600); }
     else if (!res.err && ex.run.tries >= 2) { const t = $('#fb-d .tx'); if (t) t.insertAdjacentHTML('beforeend', '<span class="you">Si et costa, prova el mode <button class="lnk" data-act="topas">pas a pas</button>.</span>'); }
     return;
   }
   const n = +key.slice(1), s = allSteps(ex)[n], res = K.check(s.a, val);
   feedback(key, res, val);
-  if (res.ok) { if (s.final) ex.run.user = val; setTimeout(() => stepOk(ex, n), 500); }
+  if (res.ok) { if (s.final) { ex.run.user = val; ex.run.noC = s.a.t === 'anti' && !/C/.test(val); } setTimeout(() => stepOk(ex, n), 500); }
 }
 function stepOk(ex, n) { const r = ex.run; r.i = n + 1; r.conf = false; if (r.i >= allSteps(ex).length) finish(ex); st.focusNext = true; renderEx(); }
 $('#ex').addEventListener('click', e => {
@@ -356,8 +358,8 @@ $('#ex').addEventListener('click', e => {
   if (act === 'topas') { st.mode = 'pas'; save(); renderEx(); }
   if (act === 'sol') { r.helped = true; finish(ex); renderEx(); }
   if (act === 'next') { r.shown = (r.shown || 0) + 1; r.helped = true; renderEx(); return; }
-  if (act === 'restart') { Object.assign(r, { i: 0, hint: {}, rev: {}, shown: 0, done: false, conf: false, tries: 0, user: null }); st.focusNext = true; renderEx(); return; }
-  if (act === 'back') { const k = +t.dataset.k; r.i = k; for (const o of [r.rev, r.hint]) for (const j in o) if (+j >= k) delete o[j]; r.done = false; r.conf = false; st.focusNext = true; renderEx(); return; }
+  if (act === 'restart') { const was = r.done; Object.assign(r, { i: 0, hint: {}, rev: {}, shown: 0, done: false, conf: false, tries: 0, user: null }); st.focusNext = true; renderEx(); if (was) renderTheory(); return; }
+  if (act === 'back') { const k = +t.dataset.k, was = r.done; r.i = k; for (const o of [r.rev, r.hint]) for (const j in o) if (+j >= k) delete o[j]; r.done = false; r.conf = false; st.focusNext = true; renderEx(); if (was) renderTheory(); return; }
   if (act === 'hint') { const k = +t.dataset.k; r.hint[k] = (r.hint[k] || 0) + 1; renderEx(); }
   if (act === 'reveal') { const k = +t.dataset.k, S = allSteps(ex); if (S[k].final && !r.conf) { r.conf = true; renderEx(); return; } r.rev[k] = true; r.helped = true; stepOk(ex, k); }
 });
@@ -383,7 +385,7 @@ function renderTheory() {
   const ex = cur[st.page];
   if (!ex) { B.innerHTML = `<div class="phead"><h2>${st.page === 'own' ? 'Què en faré' : 'Teoria'}</h2>${foldBtn('th', 'Amaga la teoria')}</div>` + (st.page === 'own' ? md(OGUIDE) : ''); return; }
   B.innerHTML = `<div class="phead"><h2>${md(ex.type.name)}</h2>${foldBtn('th', 'Amaga la teoria')}</div>`;
-  theoryBlock(B, ex.type, ex.viz, { answer: () => { const mf = $('#mf-d'); return mf ? mf.value : ''; }, onAnswer: f => answerCbs.push(f) });
+  theoryBlock(B, ex.type, ex.viz, { hide: !ex.run.done, answer: () => { const mf = $('#mf-d'); return mf ? mf.value : ''; }, onAnswer: f => answerCbs.push(f) });
   B.insertAdjacentHTML('beforeend', `<p class="more"><a href="#teoria" data-goth="${ex.type.id}">Obre-ho a la pàgina de teoria →</a></p>`);
 }
 document.addEventListener('click', e => { const a = e.target.closest('[data-goth]'); if (!a) return; e.preventDefault(); st.thSel = a.dataset.goth; save(); history.replaceState(null, '', '#teoria'); go('th'); });
@@ -631,7 +633,7 @@ function renderExam() {
   }
   const it = EXM.items[EXM.i], ex = it.ex, last = EXM.i === EXM.items.length - 1;
   if (ex.page !== 'lim') document.body.dataset.topic = ex.page; else delete document.body.dataset.topic;
-  P.innerHTML = `<div class="card topic fade"><header><p class="meta">Exercici ${EXM.i + 1} de ${EXM.items.length} · ${PAGES[ex.page]} · ${LV[ex.lvl]}</p><p class="ask">${md((ex.ask || ASK[ex.page]).replace(/:\s*$/, ''))}:</p><div class="stmt">${texHTML(ex.q, true)}</div><div class="hrow"><span></span>${scrBtn()}</div></header>
+  P.innerHTML = `<div class="card topic fade"><header><p class="meta">Exercici ${EXM.i + 1} de ${EXM.items.length} · ${PAGES[ex.page]} · ${LV[ex.lvl]}</p><p class="ask">${md(askTxt(ex))}</p><div class="stmt">${texHTML(ex.q, true)}</div><div class="hrow"><span></span>${scrBtn()}</div></header>
     <div class="body">${ex.steps.slice(0, it.shown || 0).map((s, k) => `<div class="step done"><p class="h">Pas ${k + 1} de ${ex.steps.length}</p><p>${md(s.p)}</p><p class="got rev">Resultat: ${md(revealTex(s.a))}</p></div>`).join('')}<p class="pr">${md(finPrompt(ex))}</p><div class="ans"><div class="mfrow"><math-field id="mf-e" class="mf" default-mode="math" smart-fence math-virtual-keyboard-policy="manual"></math-field>${kbtns()}</div>${keypad()}${showHelp ? helpBox(true) : ''}</div>${(it.shown || 0) < ex.steps.length ? `<div class="tools"><button class="nextb" data-enext="1" title="Mostra el pas següent ja resolt">Pas següent <small>(resta ${frac1(ex.steps.length + 1)} del valor d'aquest exercici)</small></button></div>` : ''}</div>${scratchHTML(ex)}
     <footer class="enavf"><button class="btn ghost" data-emove="-1" ${EXM.i ? '' : 'disabled'}>← Anterior</button><button class="btn" data-emove="1">${last ? 'Desa la resposta' : 'Desa i següent →'}</button></footer></div>`;
   const mf = document.getElementById('mf-e'); mf.mathVirtualKeyboardPolicy = 'manual'; mf.value = it.tex;

@@ -274,6 +274,9 @@ function check(spec, tex) {
   if (spec.t === 'num') {
     let v; try { v = numVal(code.evaluate({})); } catch (e) { return { ok: false, err: /Undefined symbol/.test(e.message) ? 'Ha de ser un nombre, sense variables.' : "No puc calcular aquesta expressió." }; }
     if (!okVal(v) && !(typeof v === 'number' && !isFinite(v))) return { ok: false, err: 'Ha de ser un nombre.' };
+    // a la PAU cal el valor exacte: si escriu decimals d'un resultat que no és un decimal curt, s'avisa
+    const usesDec = /\d(?:\.|\{,\}|,)\d/.test(tex), shortDec = typeof spec.v === 'number' && Math.abs(spec.v * 1e4 - Math.round(spec.v * 1e4)) < 1e-7;
+    if (usesDec && !shortDec && !spec.tol && close(v, spec.v, 2e-3)) return { ok: false, hint: "Gairebé: el valor numèric hi és, però dona'l exacte (fracció, arrel, π, e…), com a la PAU." };
     if (close(v, spec.v, spec.tol || 1e-6)) return { ok: true };
     const neg = typeof spec.v === 'number' ? -spec.v : cx(-spec.v.re, -spec.v.im);
     if (close(v, neg)) return { ok: false, hint: SIGN };

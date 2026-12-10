@@ -24,6 +24,8 @@ Eina web (per a ordinador) per practicar càlcul amb **exercicis generats a l'at
   - *Pas a pas*: respons cada pas. Les pistes són graduades: primer una pista i, al final, la forma de la resposta amb els nombres amagats. Pots tornar a un pas anterior («↺ torna aquí»).
   - En tots els modes hi ha «Torna a començar»; un exercici només compta una vegada a les estadístiques.
 - **Pas següent a l'examen**: cada pas demanat resta $\frac{1}{m+1}$ del valor de l'exercici, on $m$ és el nombre de passos. La nota surt amb decimals.
+- **Figures que no diuen la resposta**: mentre l'alumne resol, la figura de la columna de teoria no mostra el valor del límit, de la integral ni dels trams del contorn. Els valors apareixen quan l'exercici queda resolt.
+- **Correcció pensada per a la PAU**: si la resposta és un decimal d'un valor que no és un decimal curt, s'avisa que cal donar el valor exacte. En una primitiva sense $+C$, es recorda que cal escriure-la.
 - **Etiquetes de temari**: cada tipus porta <b>Batx.</b> (entra a la PAU) o <b>Univ.</b> (ampliació universitària). Fora de la PAU hi ha les integrals complexes i les racionals d'ampliació (arrels complexes amb arctan i denominadors de grau 3 o més). Les racionals de PAU tenen denominador de grau 1 o 2 amb arrels reals. Per moure un tipus d'un grup a l'altre, cal editar `NOPAU` a `js/ui.js`.
 - **Examen «Batxillerat»**: un interruptor fa que només hi entri temari de PAU.
 - **Llegendes a totes les figures**. Als límits, la corba es pinta en blau per l'esquerra i en taronja per la dreta, i al costat surten els passos de batxillerat: valor $f(a)$, límit per l'esquerra, límit per la dreta i conclusió.
