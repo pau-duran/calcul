@@ -18,6 +18,12 @@ Eina web (per a ordinador) per practicar càlcul amb **exercicis generats a l'at
 - **Esborrany** plegable sota cada exercici (línies amb el mateix editor, no es corregeix).
 - **Mode examen**: l'alumne tria quants exercicis fàcils, mitjans i difícils vol, de quins temes i amb temps límit opcional. Sense pistes; nota i correcció detallada en lliurar, i historial dels últims exàmens.
 - **Glossari**: els termes tècnics de la teoria tenen un «?» amb una definició breu en passar-hi el ratolí (p. ex. ALPES, residu, tall de branca).
+- **Tres maneres de resoldre**:
+  - *Resposta directa*: escrius només el resultat.
+  - *Pas següent*: escrius el resultat i, si t'encalles, demanes el pas següent ja resolt, un cada vegada. L'exercici compta com a fet amb ajuda.
+  - *Pas a pas*: respons cada pas. Les pistes són graduades: primer una pista i, al final, la forma de la resposta amb els nombres amagats. Pots tornar a un pas anterior («↺ torna aquí»).
+  - En tots els modes hi ha «Torna a començar»; un exercici només compta una vegada a les estadístiques.
+- **Pas següent a l'examen**: cada pas demanat resta $\frac{1}{m+1}$ del valor de l'exercici, on $m$ és el nombre de passos. La nota surt amb decimals.
 - **Etiquetes de temari**: cada tipus porta <b>Batx.</b> (entra a la PAU) o <b>Univ.</b> (ampliació universitària). Fora de la PAU hi ha les integrals complexes i les racionals d'ampliació (arrels complexes amb arctan i denominadors de grau 3 o més). Les racionals de PAU tenen denominador de grau 1 o 2 amb arrels reals. Per moure un tipus d'un grup a l'altre, cal editar `NOPAU` a `js/ui.js`.
 - **Examen «Batxillerat»**: un interruptor fa que només hi entri temari de PAU.
 - **Llegendes a totes les figures**. Als límits, la corba es pinta en blau per l'esquerra i en taronja per la dreta, i al costat surten els passos de batxillerat: valor $f(a)$, límit per l'esquerra, límit per la dreta i conclusió.
