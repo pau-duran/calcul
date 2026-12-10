@@ -71,6 +71,7 @@ try {
   const s = JSON.parse(localStorage.getItem('calc2') || '{}');
   for (const k of ['page', 'mode', 'mix', 'side', 'th', 'thSel', 'tst', 'exam', 'ehist', 'own', 'ohist', 'lastPr', 'theme', 'prOpen']) if (s[k] !== undefined) st[k] = s[k];
   if (s.kp2 !== undefined) st.kp = s.kp2;
+  if (!['directe', 'buits', 'pas'].includes(st.mode)) st.mode = st.mode === 'seg' ? 'buits' : 'directe';
   if (s.lvl) Object.assign(st.lvl, s.lvl); if (s.stats) Object.assign(st.stats, s.stats);
   if (s.sel) for (const p in s.sel) st.sel[p] = s.sel[p].filter(id => typeById(id) && !typeById(id).prob);
   if (!/^ch-(lim|der|int|cx)$/.test(st.thSel) && (!typeById(st.thSel) || typeById(st.thSel).prob)) st.thSel = 'ch-lim';
@@ -97,7 +98,7 @@ function makeEx(T, lvl) {
 }
 function prepEx(ex) {
   ex.steps = ex.steps.map(s => ({ ...s, a: s.a.t === 'choice' ? perm(s.a) : s.a }));
-  ex.run = { i: 0, hint: {}, rev: {}, shown: 0, done: false, helped: false, counted: false, conf: false, tries: 0 };
+  ex.run = { i: 0, hint: {}, rev: {}, shown: 0, done: false, helped: false, counted: false, conf: false, tries: 0, miss: 0, okk: {}, vals: {} };
   return ex;
 }
 function newEx(page) {
@@ -149,7 +150,7 @@ function renderHome() {
   const done = PR.reduce((a, p) => a + (st.stats[p] ? st.stats[p].ok + st.stats[p].help : 0), 0);
   const card = (href, cls, title, txt, extra = '') => `<a class="hcard ${cls}" href="${href}"><h3>${title}</h3><p>${txt}</p>${extra}</a>`;
   $('#ex').innerHTML = `<section class="home"><h2>Què vols fer?</h2><p class="lead">Tria una opció. Sempre pots canviar-la amb les pestanyes de dalt.</p><div class="hgrid">
-    <div class="hcard hpr"><h3>Pràctica</h3><p>Exercicis generats a l'atzar, sempre diferents. Tries els tipus i el nivell, i els resols directament o pas a pas amb pistes, amb la teoria al costat.</p>
+    <div class="hcard hpr"><h3>Pràctica</h3><p>Exercicis generats a l'atzar, sempre diferents. Tries els tipus i el nivell, i els resols com a repte, omplint els buits de la resolució o amb el tutor pas a pas, amb la teoria al costat.</p>
       <div class="hchips">${PR.map(k => `<a href="#${HASHOF[k]}" data-p="${k}">${PAGES[k]}</a>`).join('')}</div>${done ? `<p class="hnote">Portes ${done} exercici${done === 1 ? '' : 's'} resolt${done === 1 ? '' : 's'}.</p>` : ''}</div>
     ${card('#propi', 'hown', 'El meu exercici', 'Escriu el teu propi límit, derivada, primitiva o integral definida i resol-lo amb la mateixa ajuda: pas a pas, pistes, correcció i teoria.')}
     ${card('#examen', 'hex', 'Examen', "Tries quants exercicis vols de cada nivell, els temes i, si vols, un temps límit. Sense pistes: només pots demanar el pas següent, i et resta punts. En lliurar-la, nota i correcció detallada.")}
@@ -158,6 +159,8 @@ function renderHome() {
 }
 
 /* ---------- barra lateral ---------- */
+const tdot = id => { const s = st.tst[id]; if (!s || !s.n) return ''; const q = s.ok / s.n, c = q >= .8 ? 'g' : q >= .5 ? 'a' : 'r';
+  return `<span class="pdot ${c}" title="${s.ok} de ${s.n} ${s.n === 1 ? 'resolt' : 'resolts'} sense ajuda"></span>`; };
 const tstat = id => { const s = st.tst[id]; return s && s.n ? `<span class="tst" title="Resolts sense ajuda / resolts en total">${s.ok}/${s.n}</span>` : ''; };
 const railBtn = (which, label) => `<button class="rail" data-toggle="${which}" title="Mostra: ${label}" aria-label="Mostra: ${label}"><span>${label}</span></button>`;
 function renderSide() {
@@ -171,10 +174,11 @@ function renderSide() {
   if (p === 'mix') {
     h += `<h3>Què hi entra</h3><div class="ty">${MATH.map(k => `<label class="tyi"><input type="checkbox" data-mix="${k}" ${st.mix.includes(k) ? 'checked' : ''}><span><b>${PAGES[k]}</b><small>${st.sel[k].length} de ${types(k).length} tipus (els marcats a la seva pàgina)</small></span></label>`).join('')}</div>`;
   } else {
-    h += `<div class="phead"><h3>Tipus</h3><p class="all"><button data-all="1">Tots</button> · <button data-all="0">Cap</button></p></div><div class="ty">${types(p).map((t, i) => `<label class="tyi tyd"><input type="checkbox" data-ty="${t.id}" ${st.sel[p].includes(t.id) ? 'checked' : ''}><span><b><span>${p === 'cx' ? (i + 1) + '. ' : ''}${md(t.name)} ${pauTag(t)}</span>${tstat(t.id)}</b><small>${md(t.desc.replace(/\.$/, ''))}</small></span></label>`).join('')}</div>`;
+    h += `<div class="phead"><h3>Tipus</h3><p class="all"><button data-all="1">Tots</button> · <button data-all="0">Cap</button></p></div><div class="ty">${types(p).map((t, i) => `<label class="tyi tyd"><input type="checkbox" data-ty="${t.id}" ${st.sel[p].includes(t.id) ? 'checked' : ''}><span><b><span>${p === 'cx' ? (i + 1) + '. ' : ''}${md(t.name)}${isPau(t) ? '' : ' ' + pauTag(t)}</span>${tdot(t.id)}</b><small>${md(t.desc.replace(/\.$/, ''))}</small></span></label>`).join('')}</div>`;
     if (p === 'cx') h += `<p class="note">Ordenats de menys a més difícil. El nivell canvia els paràmetres dins de cada tipus.</p>`;
   }
-  h += `<div class="stats" title="Exercicis resolts en aquesta pàgina"><span><b>${S.ok}</b>sense ajuda</span><span><b>${S.help}</b>amb ajuda</span><span><b>${S.streak}</b>ratxa</span><button class="lnk" id="reset">Posa a zero</button></div>`;
+  const nd = S.ok + S.help;
+  h += `<div class="stats2">${nd ? `<p><b>${nd}</b> ${nd === 1 ? 'exercici fet' : 'exercicis fets'} · <b>${S.ok}</b> sense ajuda${S.streak > 1 ? ` · ratxa <b>${S.streak}</b>` : ''}</p><p class="lg"><span class="pdot g"></span>ho domines <span class="pdot a"></span>gairebé <span class="pdot r"></span>cal repassar<button class="lnk" id="reset">Posa a zero</button></p>` : '<p class="lg">Quan resolguis exercicis, cada tipus tindrà un punt de color segons com et va.</p>'}</div>`;
   $('#side').innerHTML = h;
 }
 function maybeRegen() { const ex = cur[st.page]; const ok = ex && (st.page === 'mix' ? st.mix.includes(ex.page) && st.sel[ex.page].includes(ex.type.id) : st.sel[st.page].includes(ex.type.id)); if (!ok) { newEx(st.page); refresh(); } }
@@ -213,9 +217,9 @@ function keypad() {
   if (!keyHTML) keyHTML = KEYS.map(r => `<div class="kr">${r.map(([l, c, t]) => `<button type="button" class="key" data-c="${esc(c)}" title="${t || l}" tabindex="-1">${texHTML(l.replace(/□/g, '\\square'), false)}</button>`).join('')}</div>`).join('');
   return `<div class="kp">${keyHTML}</div>`;
 }
-function answerBox(key, spec) {
+function answerBox(key, spec, bare) {
   if (spec.t === 'choice') return `<div class="opts" data-k="${key}">${spec.o.map((o, i) => `<button class="opt" data-i="${i}">${md(o)}</button>`).join('')}</div><p class="fb" id="fb-${key}" aria-live="polite"></p>`;
-  return `<div class="ans" data-k="${key}"><div class="mfrow"><math-field id="mf-${key}" class="mf" default-mode="math" smart-fence math-virtual-keyboard-policy="manual"></math-field>${kbtns()}<button class="btn" data-check="${key}">Comprova</button></div>${keypad()}${showHelp ? helpBox(false) : ''}</div><p class="fb" id="fb-${key}" aria-live="polite"></p>`;
+  return `<div class="ans" data-k="${key}"><div class="mfrow"><math-field id="mf-${key}" class="mf" default-mode="math" smart-fence math-virtual-keyboard-policy="manual"></math-field>${kbtns()}<button class="btn" data-check="${key}">Comprova</button></div>${bare ? '' : keypad() + (showHelp ? helpBox(false) : '')}</div><p class="fb" id="fb-${key}" aria-live="polite"></p>`;
 }
 function kbtns() { return `<button class="kbt" data-kp="1" title="${st.kp ? 'Amaga' : 'Mostra'} el teclat de botons" aria-pressed="${st.kp}">⌨</button><button class="kbt" data-hlp="1" title="Com s'escriu?" aria-label="Com s'escriu?" aria-pressed="${showHelp}">?</button>`; }
 let lastMF = null;
@@ -224,7 +228,7 @@ document.addEventListener('pointerdown', e => { const m = e.target.closest && e.
 document.addEventListener('mousedown', e => { if (e.target.closest('.key')) e.preventDefault(); });
 document.addEventListener('click', e => {
   const k = e.target.closest('.key'); if (!k) return;
-  const mf = (lastMF && document.contains(lastMF)) ? lastMF : k.closest('.ans').querySelector('math-field'); if (!mf) return;
+  const mf = (lastMF && document.contains(lastMF)) ? lastMF : (k.closest('.ans') || k.closest('.card') || document).querySelector('.ans math-field'); if (!mf) return;
   const c = k.dataset.c;
   if (c === '@left') mf.executeCommand('moveToPreviousChar');
   else if (c === '@right') mf.executeCommand('moveToNextChar');
@@ -241,7 +245,7 @@ const finPrompt = ex => ex.fin || (ex.page === 'lim' ? 'Quant val el límit?' : 
 const allSteps = ex => [...ex.steps, { p: finPrompt(ex), a: ex.ans, final: true }];
 const revealTex = a => a.t === 'choice' ? a.o[a.ok] : a.r == null ? '<i>no es pot mostrar la primitiva simbòlicament; comprova-la derivant</i>' : `$${a.r}$`;
 const HELP = `<p class="helpx"><b>Com s'escriu.</b> <kbd>/</kbd> fracció · <kbd>^</kbd> exponent · <kbd>_</kbd> subíndex · <kbd>sqrt</kbd> arrel · <kbd>pi</kbd>, <kbd>sin</kbd>, <kbd>ln</kbd>, <kbd>infty</kbd>… o fes servir els botons. <kbd>Tab</kbd> o les fletxes passen d'una casella a l'altra. Es treballa en radians, i s'accepta qualsevol expressió equivalent (es comprova numèricament).</p>`;
-const KEYS_LINE = `<span class="keys"><b>Dreceres.</b> <kbd>Enter</kbd> comprova · <kbd>Alt</kbd>+<kbd>N</kbd> nou exercici · <kbd>Alt</kbd>+<kbd>P</kbd> canvia de mode (directe → pas següent → pas a pas) · <kbd>Alt</kbd>+<kbd>T</kbd> teoria · <kbd>Alt</kbd>+<kbd>L</kbd> llista de tipus</span>`;
+const KEYS_LINE = `<span class="keys"><b>Dreceres.</b> <kbd>Enter</kbd> comprova · <kbd>Alt</kbd>+<kbd>N</kbd> nou exercici · <kbd>Alt</kbd>+<kbd>P</kbd> canvia de mode (repte → omple els buits → tutor) · <kbd>Alt</kbd>+<kbd>T</kbd> teoria · <kbd>Alt</kbd>+<kbd>L</kbd> llista de tipus</span>`;
 let showHelp = false, uidN = 0;
 // pistes graduades: primer les del generador (o una de genèrica), i al final la «forma» de la resposta amb els nombres amagats
 function skel(a) {
@@ -255,43 +259,47 @@ function hintsFor(s) {
   const sk = skel(s.a); if (sk) H.push(['Forma de la resposta', `Ha de quedar així, on cada $\\square$ és un nombre: $${sk}$`]);
   return H;
 }
-const started = r => r.i > 0 || r.shown > 0 || r.done || r.tries > 0 || Object.keys(r.hint).length > 0;
-const restartBtn = r => started(r) ? '<button data-act="restart" title="Esborra el que has fet i torna a començar aquest exercici">↺ Torna a començar</button>' : '';
+const started = r => r.i > 0 || r.shown > 0 || r.done || r.tries > 0 || Object.keys(r.hint).length > 0 || Object.keys(r.okk || {}).length > 0 || Object.keys(r.rev).length > 0;
+const restartBtn = r => started(r) ? '<button class="lnk2" data-act="restart" title="Esborra el que has fet i torna a començar aquest exercici">↺ Torna a començar</button>' : '';
 const helpBox = exam => HELP.replace('</p>', `<br>${exam ? '<span class="keys"><b>Dreceres.</b> <kbd>Enter</kbd> desa i passa al següent exercici.</span>' : KEYS_LINE}</p>`);
 const askTxt = ex => { const a = (ex.ask || ASK[ex.page]).replace(/:\s*$/, ''); return /[?]\s*$/.test(a) ? a : a + ':'; };
 function renderEx() {
   const ex = cur[st.page], P = $('#ex');
   answerCbs = [];
   topic();
-  if (!ex) { P.innerHTML = st.page === 'own' ? `<div class="empty"><b>Proposa el teu exercici</b><br>Tria a l'esquerra si és un límit, una derivada, una primitiva o una integral definida, escriu la funció i prem «Crea l'exercici». El resoldràs igual que els aleatoris: resposta directa o pas a pas, amb la teoria al costat.</div>` : `<div class="empty">Marca almenys un tipus d'exercici${st.side ? ' a l\'esquerra' : ' (obre la columna «Tipus»)'}.</div>`; return; }
-  const r = ex.run;
+  if (!ex) { P.innerHTML = st.page === 'own' ? `<div class="empty"><b>Proposa el teu exercici</b><br>Tria a l'esquerra si és un límit, una derivada, una primitiva o una integral definida, escriu la funció i prem «Crea l'exercici». El resoldràs igual que els aleatoris: com a repte, omplint els buits o amb el tutor, amb la teoria al costat.</div>` : `<div class="empty">Marca almenys un tipus d'exercici${st.side ? ' a l\'esquerra' : ' (obre la columna «Tipus»)'}.</div>`; return; }
+  const r = ex.run; r.vals = r.vals || {}; r.okk = r.okk || {};
+  if (P.dataset.exid === String(ex.uid)) P.querySelectorAll('math-field').forEach(m => { if (m.id) r.vals[m.id] = m.value; });
   let body = '';
+  const S = allSteps(ex);
   if (st.mode === 'directe') {
-    body = `<p class="pr">${md(finPrompt(ex))}</p>${r.done ? doneBanner(ex) : answerBox('d', ex.ans)}
-      <div class="tools">${r.done ? '' : `<button data-act="sol">Mostra la solució</button>`}${restartBtn(r)}</div>${r.done ? solBox(ex) : ''}`;
-  } else if (st.mode === 'seg') {
-    const S = allSteps(ex), m = S.length - 1, sh = Math.min(r.shown || 0, m);
-    body = S.slice(0, sh).map((s, k) => `<div class="step done"><p class="h">Pas ${k + 1} de ${m}</p><p>${md(s.p)}</p><p class="got rev">Resultat: ${md(revealTex(s.a))}</p></div>`).join('')
-      + `<p class="pr">${md(finPrompt(ex))}</p>${r.done ? doneBanner(ex) : answerBox('d', ex.ans)}
-      <div class="tools">${r.done ? '' : `${sh < m ? `<button class="nextb" data-act="next">Pas següent <small>(${sh + 1} de ${m})</small></button>` : ''}<button data-act="sol">Mostra la solució</button>`}${restartBtn(r)}</div>${!r.done && !sh && m ? '<p class="note">Intenta-ho directament. Si t\'encalles, «Pas següent» et mostra el pas següent ja resolt (l\'exercici comptarà com a fet amb ajuda).</p>' : ''}${r.done ? solBox(ex) : ''}`;
+    const miss = r.miss || 0, streak = (st.stats[st.page] || {}).streak || 0;
+    const dots = [0, 1].map(j => `<span class="dot${j < miss ? ' x' : r.done && !r.failed && j === miss ? ' v' : ''}"></span>`).join('');
+    body = `<div class="rhead"><p class="pr">${md(finPrompt(ex))}</p><span class="rmeta" title="Tens dos intents. Les respostes que no s'entenen o que només són «gairebé» no en gasten cap."><span class="dots">${dots}</span>${r.done ? '' : `${2 - miss} ${2 - miss === 1 ? 'intent' : 'intents'}`}${streak ? ` · ratxa <b>${streak}</b>` : ''}</span></div>${r.done ? doneBanner(ex) : answerBox('d', ex.ans)}
+      ${r.done ? `<div class="tools">${r.failed ? `<button class="lnk2" data-act="totutor">Fes-lo amb el tutor</button>` : ''}${restartBtn(r)}</div>${solBox(ex)}` : (restartBtn(r) ? `<div class="tools">${restartBtn(r)}</div>` : '')}`;
+  } else if (st.mode === 'buits') {
+    const okk = r.okk || {}, nOk = S.filter((_, k) => okk[k] || r.rev[k]).length;
+    body = `<p class="note bn">Aquesta és la resolució amb forats. Omple'ls en l'ordre que vulguis: cada forat es corregeix sol.</p><ol class="sheet">${S.map((s, k) => {
+      const ok = okk[k] || r.rev[k], H = hintsFor(s), nh = Math.min(r.hint[k] || 0, H.length);
+      return `<li class="ln${ok ? ' ok' : ''}${s.final ? ' fin' : ''}"><div class="lq">${s.final ? '<b>Resultat.</b> ' : ''}${md(s.p)}</div>${ok ? `<p class="got ${r.rev[k] ? 'rev' : ''}">${r.rev[k] ? 'Mostrat' : '✓'}: ${md(revealTex(s.a))}</p>` : `${answerBox('s' + k, s.a, true)}${H.slice(0, nh).map(([t, x]) => `<p class="hint"><b>${t}.</b> ${md(x)}</p>`).join('')}<div class="lt">${nh < H.length ? `<button class="lnk2" data-act="hint" data-k="${k}">${nh === 0 ? 'Pista' : H[nh][0] === 'Pista' ? 'Una altra pista' : 'Forma de la resposta'}</button>` : ''}<button class="lnk2" data-act="reveal" data-k="${k}">Mostra-ho</button></div>`}</li>`;
+    }).join('')}</ol>${r.done ? '' : `<div class="sheetkp">${keypad()}${showHelp ? helpBox(false) : ''}</div>`}<p class="sprog">${nOk} de ${S.length} forats omplerts</p>${r.done ? (r.helped ? '' : doneBanner(ex)) + solBox(ex) : ''}${restartBtn(r) ? `<div class="tools">${restartBtn(r)}</div>` : ''}`;
   } else {
-    const S = allSteps(ex);
-    body = S.map((s, k) => {
+    const bar = `<div class="tbar" aria-hidden="true">${S.map((_, k) => `<span class="${k < r.i || r.done ? (r.rev[k] ? 'rv' : 'ok') : k === r.i ? 'cur' : ''}"></span>`).join('')}</div>`;
+    body = bar + S.map((s, k) => {
       if (k > r.i) return '';
       const lab = s.final ? 'Resultat' : `Pas ${k + 1} de ${S.length - 1}`;
       if (k < r.i) return `<div class="step done"><p class="h">${lab}<button class="lnk back" data-act="back" data-k="${k}" title="Torna a fer el procés des d'aquest pas">↺ torna aquí</button></p><p>${md(s.p)}</p><p class="got ${r.rev[k] ? 'rev' : ''}">${r.rev[k] ? 'Mostrat' : '✓'}: ${md(revealTex(s.a))}</p></div>`;
       const H = hintsFor(s), nh = Math.min(r.hint[k] || 0, H.length);
       return `<div class="step cur"><p class="h">${lab}</p><p>${md(s.p)}</p>${answerBox('s' + k, s.a)}${H.slice(0, nh).map(([t, x], j) => `<p class="hint h${j === H.length - 1 && t !== 'Pista' ? 'f' : ''}"><b>${t}${t === 'Pista' && H.filter(h => h[0] === 'Pista').length > 1 ? ' ' + (j + 1) : ''}.</b> ${md(x)}</p>`).join('')}
-        <div class="tools">${nh < H.length ? `<button data-act="hint" data-k="${k}">${nh === 0 ? 'Pista' : H[nh][0] === 'Pista' ? 'Una altra pista' : 'Forma de la resposta'} <small>(${nh + 1} de ${H.length})</small></button>` : ''}<button data-act="reveal" data-k="${k}">${s.final ? (r.conf ? 'Segur? Mostra el resultat' : 'Mostra el resultat') : 'Mostra aquest pas'}</button>${restartBtn(r)}</div></div>`;
+        <div class="tools">${nh < H.length ? `<button class="lnk2" data-act="hint" data-k="${k}">${nh === 0 ? 'Pista' : H[nh][0] === 'Pista' ? 'Una altra pista' : 'Forma de la resposta'} <small>(${nh + 1} de ${H.length})</small></button>` : ''}<button class="lnk2" data-act="reveal" data-k="${k}">${s.final ? (r.conf ? 'Segur? Mostra el resultat' : 'Mostra el resultat') : 'Mostra aquest pas'}</button>${restartBtn(r)}</div></div>`;
     }).join('') + (r.done ? (r.helped ? '' : doneBanner(ex)) + `<div class="tools">${restartBtn(r)}</div>` + solBox(ex) : '');
   }
   const fresh = P.dataset.exid !== String(ex.uid || (ex.uid = ++uidN)); P.dataset.exid = ex.uid;
-  P.innerHTML = `<div class="card topic${fresh ? ' fade' : ''}"><header><p class="meta">${PAGES[ex.page]} · ${md(ex.type.name)}${ex.lvl ? ' · ' + LV[ex.lvl] : ''}</p><p class="ask">${md(askTxt(ex))}</p><div class="stmt">${texHTML(ex.q, true)}</div>
-    <div class="hrow"><div class="mode" role="group"><button data-mode="directe" aria-pressed="${st.mode === 'directe'}" title="Escrius només el resultat final">Resposta directa</button><button data-mode="seg" aria-pressed="${st.mode === 'seg'}" title="Escrius el resultat final i, si cal, demanes el pas següent ja resolt">Pas següent</button><button data-mode="pas" aria-pressed="${st.mode === 'pas'}" title="Resols l'exercici pas a pas, amb pistes">Pas a pas</button></div>
-    <span class="hbtns"><button class="btn ${r.done ? '' : 'ghost'}" id="nou2">${ex.own ? 'Proposa\'n un altre' : 'Nou exercici →'}</button></span></div></header>
+  P.innerHTML = `<div class="card topic${fresh ? ' fade' : ''}"><header><div class="mrow"><p class="meta">${PAGES[ex.page]} · ${md(ex.type.name)}${ex.lvl ? ' · ' + LV[ex.lvl] : ''}</p><button class="btn ${r.done ? '' : 'ghost'}" id="nou2">${ex.own ? 'Proposa\'n un altre' : 'Nou exercici →'}</button></div><p class="ask">${md(askTxt(ex))}</p><div class="stmt">${texHTML(ex.q, true)}</div>
+    <div class="hrow">${modeCards()}</div></header>
     <div class="body">${body}</div></div>`;
   P.querySelectorAll('math-field').forEach(mf => {
-    mf.mathVirtualKeyboardPolicy = 'manual';
+    mf.mathVirtualKeyboardPolicy = 'manual'; if (r.vals[mf.id]) mf.value = r.vals[mf.id];
     mf.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); submit(mf.id.slice(3)); } }, { capture: true });
     mf.addEventListener('input', fireAnswer);
   });
@@ -299,10 +307,16 @@ function renderEx() {
   if (f && (st.focusNext || (document.activeElement && P.contains(document.activeElement)))) setTimeout(() => f.focus(), 30);
   st.focusNext = false;
 }
+const MODES = [
+  ['directe', 'Repte', 'Només el resultat, dos intents', '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6" fill="currentColor"/>'],
+  ['buits', 'Omple els buits', 'Tota la resolució, amb forats', '<rect x="3.5" y="5" width="7" height="5" rx="1.2" stroke-dasharray="2 1.6"/><rect x="13.5" y="5" width="7" height="5" rx="1.2"/><rect x="3.5" y="14" width="17" height="5" rx="1.2" stroke-dasharray="2 1.6"/>'],
+  ['pas', 'Tutor', 'Un pas cada vegada, amb pistes', '<path d="M4 6.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H9l-3 2.5v-2.5a2 2 0 0 1-2-2z"/><path d="M18 9.5h.5a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2v2.5l-3-2.5h-4a2 2 0 0 1-2-1.6"/>']];
+const modeCards = () => `<div class="modes" role="group" aria-label="Manera de resoldre">${MODES.map(([id, t, d, ic]) => `<button class="mc" data-mode="${id}" aria-pressed="${st.mode === id}" title="${d}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>`;
 function solBox(ex) { return `<div class="sol"><h3>Resolució</h3>${md(ex.sol)}</div>`; }
 const nrm = t => String(t).replace(/\\left|\\right|\\[,;!]|\s|[{}]/g, '').replace(/\\dfrac/g, '\\frac');
 function doneBanner(ex) {
   const r = ex.run, ref = md(revealTex(ex.ans));
+  if (r.failed) return `<div class="fb no still"><span class="ic">✗</span><span class="tx"><b>Aquesta vegada no.</b> La resposta era ${ref}<span class="you">Mira la resolució i torna-ho a provar amb un altre exercici, o fes aquest amb el tutor.</span></span></div>`;
   if (r.helped) return `<div class="fb rev"><span class="ic">i</span><span class="tx"><b>Resposta:</b> ${ref}</span></div>`;
   return `<div class="fb ok"><span class="ic">✓</span><span class="tx"><b>Correcte!</b>${r.user ? ` La teva resposta: ${texHTML(r.user, false)}` : ''}${r.user && ex.ans.r && nrm(r.user) !== nrm(ex.ans.r) ? `<span class="you">Forma de referència: ${ref}</span>` : ''}${r.noC ? `<span class="you">Recorda: en una primitiva escriu sempre la constant, ${texHTML('+C', false)} (a la PAU es valora).</span>` : ''}</span></div>`;
 }
@@ -332,14 +346,25 @@ function submit(key) {
     const res = K.check(ex.ans, val); ex.run.tries++;
     feedback('d', res, val);
     if (res.ok) { ex.run.user = val; ex.run.noC = ex.ans.t === 'anti' && !/C/.test(val); finish(ex); setTimeout(renderEx, 600); }
-    else if (!res.err && ex.run.tries >= 2) { const t = $('#fb-d .tx'); if (t) t.insertAdjacentHTML('beforeend', '<span class="you">Si et costa, prova el mode <button class="lnk" data-act="topas">pas a pas</button>.</span>'); }
+    else if (!res.err && !res.hint) {
+      ex.run.miss = (ex.run.miss || 0) + 1;
+      if (ex.run.miss >= 2) { ex.run.failed = true; ex.run.helped = true; finish(ex); setTimeout(renderEx, 900); }
+      else { const d = document.querySelector('.rmeta'); if (d) d.outerHTML = `<span class="rmeta"><span class="dots"><span class="dot x"></span><span class="dot"></span></span>Et queda 1 intent</span>`; }
+    }
     return;
   }
   const n = +key.slice(1), s = allSteps(ex)[n], res = K.check(s.a, val);
   feedback(key, res, val);
   if (res.ok) { if (s.final) { ex.run.user = val; ex.run.noC = s.a.t === 'anti' && !/C/.test(val); } setTimeout(() => stepOk(ex, n), 500); }
 }
-function stepOk(ex, n) { const r = ex.run; r.i = n + 1; r.conf = false; if (r.i >= allSteps(ex).length) finish(ex); st.focusNext = true; renderEx(); }
+function buitOk(ex, n) {
+  const r = ex.run; r.okk[n] = true;
+  const S = allSteps(ex); if (S.every((_, k) => r.okk[k] || r.rev[k])) finish(ex);
+  // conserva el que s'ha escrit als altres forats
+  document.querySelectorAll('#ex .sheet math-field').forEach(m => { r.vals[m.id] = m.value; });
+  st.focusNext = true; renderEx();
+}
+function stepOk(ex, n) { if (st.mode === 'buits') return buitOk(ex, n); const r = ex.run; r.i = n + 1; r.conf = false; if (r.i >= allSteps(ex).length) finish(ex); st.focusNext = true; renderEx(); }
 $('#ex').addEventListener('click', e => {
   if (st.page === 'th') return;
   const ex = cur[st.page]; const t = e.target.closest('button'); if (!t || !ex) return;
@@ -355,13 +380,13 @@ $('#ex').addEventListener('click', e => {
     return;
   }
   const act = t.dataset.act, r = ex.run;
-  if (act === 'topas') { st.mode = 'pas'; save(); renderEx(); }
+  if (act === 'totutor') { st.mode = 'pas'; save(); Object.assign(r, { i: 0, hint: {}, rev: {}, done: false, conf: false, failed: false }); renderEx(); renderTheory(); return; }
   if (act === 'sol') { r.helped = true; finish(ex); renderEx(); }
   if (act === 'next') { r.shown = (r.shown || 0) + 1; r.helped = true; renderEx(); return; }
-  if (act === 'restart') { const was = r.done; Object.assign(r, { i: 0, hint: {}, rev: {}, shown: 0, done: false, conf: false, tries: 0, user: null }); st.focusNext = true; renderEx(); if (was) renderTheory(); return; }
-  if (act === 'back') { const k = +t.dataset.k, was = r.done; r.i = k; for (const o of [r.rev, r.hint]) for (const j in o) if (+j >= k) delete o[j]; r.done = false; r.conf = false; st.focusNext = true; renderEx(); if (was) renderTheory(); return; }
+  if (act === 'restart') { $('#ex').querySelectorAll('math-field').forEach(m => { m.value = ''; }); const was = r.done; Object.assign(r, { i: 0, hint: {}, rev: {}, shown: 0, done: false, conf: false, tries: 0, miss: 0, okk: {}, vals: {}, failed: false, user: null }); st.focusNext = true; renderEx(); if (was) renderTheory(); return; }
+  if (act === 'back') { $('#ex').querySelectorAll('math-field').forEach(m => { m.value = ''; }); const k = +t.dataset.k, was = r.done; r.i = k; for (const o of [r.rev, r.hint]) for (const j in o) if (+j >= k) delete o[j]; r.done = false; r.conf = false; st.focusNext = true; renderEx(); if (was) renderTheory(); return; }
   if (act === 'hint') { const k = +t.dataset.k; r.hint[k] = (r.hint[k] || 0) + 1; renderEx(); }
-  if (act === 'reveal') { const k = +t.dataset.k, S = allSteps(ex); if (S[k].final && !r.conf) { r.conf = true; renderEx(); return; } r.rev[k] = true; r.helped = true; stepOk(ex, k); }
+  if (act === 'reveal') { const k = +t.dataset.k, S = allSteps(ex); if (st.mode === 'buits') { r.rev[k] = true; r.helped = true; buitOk(ex, k); return; } if (S[k].final && !r.conf) { r.conf = true; renderEx(); return; } r.rev[k] = true; r.helped = true; stepOk(ex, k); }
 });
 
 /* ---------- teoria (columna i pàgina) ---------- */
@@ -642,7 +667,7 @@ $('#ex').addEventListener('change', e => {
 document.addEventListener('keydown', e => {
   if (!e.altKey || st.page === 'th' || st.page === 'ex' || st.page === 'home') return;
   if (e.code === 'KeyN') { e.preventDefault(); if (st.page === 'own') { const f = document.getElementById('of-f'); if (f) f.focus(); return; } newEx(st.page); refresh(); }
-  if (e.code === 'KeyP') { e.preventDefault(); st.mode = { directe: 'seg', seg: 'pas', pas: 'directe' }[st.mode] || 'directe'; save(); renderEx(); }
+  if (e.code === 'KeyP') { e.preventDefault(); st.mode = { directe: 'buits', buits: 'pas', pas: 'directe' }[st.mode] || 'directe'; save(); renderEx(); }
   if (e.code === 'KeyT') { e.preventDefault(); st.th = !st.th; save(); layout(); renderTheory(); }
   if (e.code === 'KeyL') { e.preventDefault(); st.side = !st.side; save(); layout(); renderSide(); }
 });

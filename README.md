@@ -13,16 +13,16 @@ Eina web (per a ordinador) per practicar càlcul amb **exercicis generats a l'at
 - **Resposta**: editor visual MathLive (fraccions, exponents i arrels com al paper) amb teclat de botons o el teclat de l'ordinador. Es comprova numèricament: s'accepta qualsevol expressió equivalent.
 - **Pas a pas** amb pistes graduals; la solució només es mostra si la demanes.
 - **Correcció visible**: missatge de correcte / gairebé / incorrecte amb la resposta que has escrit; en encertar, la teva resposta i la forma de referència.
-- **Dreceres**: Enter comprova · Alt+N nou exercici · Alt+P directe / pas a pas · Alt+T teoria · Alt+L llista de tipus. El botó «?» al costat del camp explica com s'escriu.
+- **Dreceres**: Enter comprova · Alt+N nou exercici · Alt+P canvia de mode (repte → omple els buits → tutor) · Alt+T teoria · Alt+L llista de tipus. El botó «?» al costat del camp explica com s'escriu.
 - **El meu exercici**: l'alumne escriu el seu propi límit, derivada, primitiva, o integral definida (o impròpia) i el treballa igual que els aleatoris: detecció de la forma o del mètode, pas a pas amb pistes, comprovació de la resposta i teoria associada.
-- **Mode examen**: l'alumne tria quants exercicis fàcils, mitjans i difícils vol, de quins temes i amb temps límit opcional. Sense pistes; nota i correcció detallada en lliurar, i historial dels últims exàmens.
+- **Mode examen**: l'alumne tria quants exercicis fàcils, mitjans i difícils vol, de quins temes i amb temps límit opcional. Sense pistes (només «Pas següent», que resta punts); nota i correcció detallada en lliurar, i historial dels últims exàmens.
 - **Glossari**: els termes tècnics de la teoria tenen un «?» amb una definició breu en passar-hi el ratolí (p. ex. ALPES, residu, tall de branca).
 - **Tres maneres de resoldre**:
-  - *Resposta directa*: escrius només el resultat.
-  - *Pas següent*: escrius el resultat i, si t'encalles, demanes el pas següent ja resolt, un cada vegada. L'exercici compta com a fet amb ajuda.
-  - *Pas a pas*: respons cada pas. Les pistes són graduades: primer una pista i, al final, la forma de la resposta amb els nombres amagats. Pots tornar a un pas anterior («↺ torna aquí»).
+  - *Repte*: escrius només el resultat i tens dos intents (una resposta que no s'entén o que és «gairebé» no en gasta cap). Si falles els dos, veus la resolució i pots fer l'exercici amb el tutor.
+  - *Omple els buits*: es veu tota la resolució amb els resultats de cada pas en blanc. Els forats s'omplen en qualsevol ordre i cadascun es corregeix sol; cada forat té pista i «Mostra-ho».
+  - *Tutor*: un pas cada vegada, amb barra de progrés. Les pistes són graduades: primer una pista i, al final, la forma de la resposta amb els nombres amagats. Pots tornar a un pas anterior («↺ torna aquí»).
   - En tots els modes hi ha «Torna a començar»; un exercici només compta una vegada a les estadístiques.
-- **Pas següent a l'examen**: cada pas demanat resta $\frac{1}{m+1}$ del valor de l'exercici, on $m$ és el nombre de passos. La nota surt amb decimals.
+- **Pas següent (només a l'examen)**: cada pas demanat resta $\frac{1}{m+1}$ del valor de l'exercici, on $m$ és el nombre de passos. La nota surt amb decimals.
 - **Figures que no diuen la resposta**: mentre l'alumne resol, la figura de la columna de teoria no mostra el valor del límit, de la integral ni dels trams del contorn. Els valors apareixen quan l'exercici queda resolt.
 - **Correcció pensada per a la PAU**: si la resposta és un decimal d'un valor que no és un decimal curt, s'avisa que cal donar el valor exacte. En una primitiva sense $+C$, es recorda que cal escriure-la.
 - **Etiquetes de temari**: cada tipus porta <b>Batx.</b> (entra a la PAU) o <b>Univ.</b> (ampliació universitària). Fora de la PAU hi ha les integrals complexes i les racionals d'ampliació (arrels complexes amb arctan i denominadors de grau 3 o més). Les racionals de PAU tenen denominador de grau 1 o 2 amb arrels reals. Per moure un tipus d'un grup a l'altre, cal editar `NOPAU` a `js/ui.js`.
