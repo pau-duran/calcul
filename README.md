@@ -13,9 +13,8 @@ Eina web (per a ordinador) per practicar càlcul amb **exercicis generats a l'at
 - **Resposta**: editor visual MathLive (fraccions, exponents i arrels com al paper) amb teclat de botons o el teclat de l'ordinador. Es comprova numèricament: s'accepta qualsevol expressió equivalent.
 - **Pas a pas** amb pistes graduals; la solució només es mostra si la demanes.
 - **Correcció visible**: missatge de correcte / gairebé / incorrecte amb la resposta que has escrit; en encertar, la teva resposta i la forma de referència.
-- **Dreceres**: Enter comprova · Alt+N nou exercici · Alt+P directe / pas a pas · Alt+E esborrany · Alt+T teoria · Alt+L llista de tipus. El botó «?» al costat del camp explica com s'escriu.
+- **Dreceres**: Enter comprova · Alt+N nou exercici · Alt+P directe / pas a pas · Alt+T teoria · Alt+L llista de tipus. El botó «?» al costat del camp explica com s'escriu.
 - **El meu exercici**: l'alumne escriu el seu propi límit, derivada, primitiva, o integral definida (o impròpia) i el treballa igual que els aleatoris: detecció de la forma o del mètode, pas a pas amb pistes, comprovació de la resposta i teoria associada.
-- **Esborrany** plegable sota cada exercici (línies amb el mateix editor, no es corregeix).
 - **Mode examen**: l'alumne tria quants exercicis fàcils, mitjans i difícils vol, de quins temes i amb temps límit opcional. Sense pistes; nota i correcció detallada en lliurar, i historial dels últims exàmens.
 - **Glossari**: els termes tècnics de la teoria tenen un «?» amb una definició breu en passar-hi el ratolí (p. ex. ALPES, residu, tall de branca).
 - **Tres maneres de resoldre**:

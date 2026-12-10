@@ -62,19 +62,19 @@ function placeTip(g) { const t = g.querySelector('.tip'); if (!t) return; const 
   requestAnimationFrame(() => { const h = t.offsetHeight; if (r.bottom + 8 + h > innerHeight - 8) t.style.top = Math.max(8, r.top - h - 8) + 'px'; }); }
 
 /* ---------- estat ---------- */
-const st = { page: 'lim', sel: {}, lvl: {}, mix: ['lim', 'der', 'int'], mode: 'directe', stats: {}, tst: {}, side: true, th: true, kp: false, thSel: 'ch-lim', scr: false, exam: { n: [4, 4, 2], pages: ['lim', 'der', 'int'], time: 0 }, ehist: [], own: { kind: 'der', f: '', a: '', b: '', side: 0 }, ohist: [], lastPr: 'lim', theme: 'auto', prOpen: {} };
+const st = { page: 'lim', sel: {}, lvl: {}, mix: ['lim', 'der', 'int'], mode: 'directe', stats: {}, tst: {}, side: true, th: true, kp: false, thSel: 'ch-lim', exam: { n: [4, 4, 2], pages: ['lim', 'der', 'int'], time: 0 }, ehist: [], own: { kind: 'der', f: '', a: '', b: '', side: 0 }, ohist: [], lastPr: 'lim', theme: 'auto', prOpen: {} };
 for (const p of MATH) st.sel[p] = types(p).map(t => t.id);
 for (const p of Object.keys(PAGES)) { st.lvl[p] = 1; st.stats[p] = { ok: 0, help: 0, streak: 0 }; }
 try {
   const s = JSON.parse(localStorage.getItem('calc2') || '{}');
-  for (const k of ['page', 'mode', 'mix', 'side', 'th', 'thSel', 'tst', 'scr', 'exam', 'ehist', 'own', 'ohist', 'lastPr', 'theme', 'prOpen']) if (s[k] !== undefined) st[k] = s[k];
+  for (const k of ['page', 'mode', 'mix', 'side', 'th', 'thSel', 'tst', 'exam', 'ehist', 'own', 'ohist', 'lastPr', 'theme', 'prOpen']) if (s[k] !== undefined) st[k] = s[k];
   if (s.kp2 !== undefined) st.kp = s.kp2;
   if (s.lvl) Object.assign(st.lvl, s.lvl); if (s.stats) Object.assign(st.stats, s.stats);
   if (s.sel) for (const p in s.sel) st.sel[p] = s.sel[p].filter(id => typeById(id) && !typeById(id).prob);
   if (!/^ch-(lim|der|int|cx)$/.test(st.thSel) && (!typeById(st.thSel) || typeById(st.thSel).prob)) st.thSel = 'ch-lim';
   if (!['lim', 'der', 'prim', 'def'].includes(st.own.kind)) st.own.kind = 'der';
 } catch (e) {}
-const save = () => { try { localStorage.setItem('calc2', JSON.stringify({ page: st.page, mode: st.mode, mix: st.mix, lvl: st.lvl, stats: st.stats, sel: st.sel, side: st.side, th: st.th, kp2: st.kp, thSel: st.thSel, tst: st.tst, scr: st.scr, exam: st.exam, ehist: st.ehist, own: st.own, ohist: st.ohist, lastPr: st.lastPr, theme: st.theme, prOpen: st.prOpen })); } catch (e) {} };
+const save = () => { try { localStorage.setItem('calc2', JSON.stringify({ page: st.page, mode: st.mode, mix: st.mix, lvl: st.lvl, stats: st.stats, sel: st.sel, side: st.side, th: st.th, kp2: st.kp, thSel: st.thSel, tst: st.tst, exam: st.exam, ehist: st.ehist, own: st.own, ohist: st.ohist, lastPr: st.lastPr, theme: st.theme, prOpen: st.prOpen })); } catch (e) {} };
 if (!PR.includes(st.lastPr)) st.lastPr = 'lim';
 const cur = {};
 
@@ -239,7 +239,7 @@ const finPrompt = ex => ex.fin || (ex.page === 'lim' ? 'Quant val el límit?' : 
 const allSteps = ex => [...ex.steps, { p: finPrompt(ex), a: ex.ans, final: true }];
 const revealTex = a => a.t === 'choice' ? a.o[a.ok] : a.r == null ? '<i>no es pot mostrar la primitiva simbòlicament; comprova-la derivant</i>' : `$${a.r}$`;
 const HELP = `<p class="helpx"><b>Com s'escriu.</b> <kbd>/</kbd> fracció · <kbd>^</kbd> exponent · <kbd>_</kbd> subíndex · <kbd>sqrt</kbd> arrel · <kbd>pi</kbd>, <kbd>sin</kbd>, <kbd>ln</kbd>, <kbd>infty</kbd>… o fes servir els botons. <kbd>Tab</kbd> o les fletxes passen d'una casella a l'altra. Es treballa en radians, i s'accepta qualsevol expressió equivalent (es comprova numèricament).</p>`;
-const KEYS_LINE = `<span class="keys"><b>Dreceres.</b> <kbd>Enter</kbd> comprova · <kbd>Alt</kbd>+<kbd>N</kbd> nou exercici · <kbd>Alt</kbd>+<kbd>P</kbd> canvia de mode (directe → pas següent → pas a pas) · <kbd>Alt</kbd>+<kbd>E</kbd> esborrany · <kbd>Alt</kbd>+<kbd>T</kbd> teoria · <kbd>Alt</kbd>+<kbd>L</kbd> llista de tipus</span>`;
+const KEYS_LINE = `<span class="keys"><b>Dreceres.</b> <kbd>Enter</kbd> comprova · <kbd>Alt</kbd>+<kbd>N</kbd> nou exercici · <kbd>Alt</kbd>+<kbd>P</kbd> canvia de mode (directe → pas següent → pas a pas) · <kbd>Alt</kbd>+<kbd>T</kbd> teoria · <kbd>Alt</kbd>+<kbd>L</kbd> llista de tipus</span>`;
 let showHelp = false, uidN = 0;
 // pistes graduades: primer les del generador (o una de genèrica), i al final la «forma» de la resposta amb els nombres amagats
 function skel(a) {
@@ -249,7 +249,7 @@ function skel(a) {
 }
 function hintsFor(s) {
   const H = (s.h || []).map(x => ['Pista', x]);
-  if (!H.length) H.push(['Pista', s.a.t === 'choice' ? 'Descarta primer les opcions que segur que no hi encaixen.' : "Rellegeix què demana aquest pas i escriu-ho a l'esborrany; la idea clau és a la teoria del costat."]);
+  if (!H.length) H.push(['Pista', s.a.t === 'choice' ? 'Descarta primer les opcions que segur que no hi encaixen.' : "Rellegeix què demana aquest pas i pensa-ho en un paper; la idea clau és a la teoria del costat."]);
   const sk = skel(s.a); if (sk) H.push(['Forma de la resposta', `Ha de quedar així, on cada $\\square$ és un nombre: $${sk}$`]);
   return H;
 }
@@ -286,14 +286,13 @@ function renderEx() {
   const fresh = P.dataset.exid !== String(ex.uid || (ex.uid = ++uidN)); P.dataset.exid = ex.uid;
   P.innerHTML = `<div class="card topic${fresh ? ' fade' : ''}"><header><p class="meta">${PAGES[ex.page]} · ${md(ex.type.name)}${ex.lvl ? ' · ' + LV[ex.lvl] : ''}</p><p class="ask">${md(askTxt(ex))}</p><div class="stmt">${texHTML(ex.q, true)}</div>
     <div class="hrow"><div class="mode" role="group"><button data-mode="directe" aria-pressed="${st.mode === 'directe'}" title="Escrius només el resultat final">Resposta directa</button><button data-mode="seg" aria-pressed="${st.mode === 'seg'}" title="Escrius el resultat final i, si cal, demanes el pas següent ja resolt">Pas següent</button><button data-mode="pas" aria-pressed="${st.mode === 'pas'}" title="Resols l'exercici pas a pas, amb pistes">Pas a pas</button></div>
-    <span class="hbtns">${scrBtn()}<button class="btn ${r.done ? '' : 'ghost'}" id="nou2">${ex.own ? 'Proposa\'n un altre' : 'Nou exercici →'}</button></span></div></header>
-    <div class="body">${body}</div>${scratchHTML(ex)}</div>`;
+    <span class="hbtns"><button class="btn ${r.done ? '' : 'ghost'}" id="nou2">${ex.own ? 'Proposa\'n un altre' : 'Nou exercici →'}</button></span></div></header>
+    <div class="body">${body}</div></div>`;
   P.querySelectorAll('math-field').forEach(mf => {
     mf.mathVirtualKeyboardPolicy = 'manual';
     mf.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); submit(mf.id.slice(3)); } }, { capture: true });
     mf.addEventListener('input', fireAnswer);
   });
-  wireScratch(P, ex);
   const f = P.querySelector('.step.cur math-field, .ans math-field');
   if (f && (st.focusNext || (document.activeElement && P.contains(document.activeElement)))) setTimeout(() => f.focus(), 30);
   st.focusNext = false;
@@ -345,7 +344,6 @@ $('#ex').addEventListener('click', e => {
   if (t.dataset.check) { submit(t.dataset.check); return; }
   if (t.dataset.kp) { st.kp = !st.kp; save(); renderEx(); return; }
   if (t.dataset.hlp) { showHelp = !showHelp; renderEx(); return; }
-  if (t.dataset.scrt) { st.scr = !st.scr; save(); renderEx(); return; }
   if (t.dataset.mode) { st.mode = t.dataset.mode; save(); renderEx(); return; }
   if (t.id === 'nou2') { if (st.page === 'own') { const f = document.getElementById('of-f'); if (!st.side) { st.side = true; save(); layout(); renderSide(); } setTimeout(() => { const g = document.getElementById('of-f'); if (g) g.focus(); }, 30); return; } newEx(st.page); refresh(); return; }
   if (t.classList.contains('opt')) {
@@ -473,29 +471,6 @@ $('#ex').addEventListener('click', e => {
   }
 });
 
-/* ---------- esborrany ---------- */
-const scrBtn = () => `<button class="tg" data-scrt="1" aria-pressed="${st.scr}" title="Obre o tanca l'esborrany (Alt+E)">✎<span class="lbl"> Esborrany</span></button>`;
-function scratchHTML(ex) {
-  if (!st.scr) return '';
-  const L = ex.scratch || (ex.scratch = ['']);
-  return `<section class="scr"><div class="scrh"><b>Esborrany</b><small>no es corregeix · <kbd>Enter</kbd> línia nova</small><span class="sp"></span><button data-scr="add">+ línia</button><button data-scr="clr">Neteja</button></div>${L.map((_, i) => `<math-field class="mf sl" data-sl="${i}" default-mode="math" smart-fence math-virtual-keyboard-policy="manual"></math-field>`).join('')}</section>`;
-}
-function wireScratch(root, ex) {
-  root.querySelectorAll('math-field.sl').forEach(mf => {
-    const i = +mf.dataset.sl; mf.mathVirtualKeyboardPolicy = 'manual'; mf.value = ex.scratch[i] || '';
-    mf.addEventListener('input', () => { ex.scratch[i] = mf.value; });
-    mf.addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); ex.scratch.splice(i + 1, 0, ''); redrawScratch(root, ex, i + 1); }
-      if (e.key === 'Backspace' && !mf.value && ex.scratch.length > 1) { e.preventDefault(); ex.scratch.splice(i, 1); redrawScratch(root, ex, Math.max(0, i - 1)); }
-    }, { capture: true });
-  });
-  root.querySelectorAll('[data-scr]').forEach(b => b.onclick = () => { if (b.dataset.scr === 'add') { ex.scratch.push(''); redrawScratch(root, ex, ex.scratch.length - 1); } else { ex.scratch = ['']; redrawScratch(root, ex, 0); } });
-}
-function redrawScratch(root, ex, focus) {
-  const sec = root.querySelector('.scr'); if (!sec) return;
-  const tmp = document.createElement('div'); tmp.innerHTML = scratchHTML(ex); sec.replaceWith(tmp.firstElementChild);
-  wireScratch(root, ex); const f = root.querySelectorAll('math-field.sl')[focus]; if (f) setTimeout(() => f.focus(), 20);
-}
 
 /* ---------- el meu exercici ---------- */
 const OK = { lim: 'Límit', der: 'Derivada', prim: 'Primitiva', def: 'Integral definida' };
@@ -575,7 +550,7 @@ function startExam() {
   const items = [];
   [1, 2, 3].forEach((l, k) => { for (let i = 0; i < st.exam.n[k]; i++) items.push({ ex: makeEx(K.pick(pool), l), tex: '' }); });
   if (!items.length) return;
-  items.forEach(it => { it.ex.scratch = ['']; it.shown = 0; });
+  items.forEach(it => { it.shown = 0; });
   EXM = { items, i: 0, t0: Date.now(), limit: st.exam.time * 60, done: false };
   renderExamAll(); clearInterval(timerId); timerId = setInterval(tick, 1000);
 }
@@ -633,13 +608,13 @@ function renderExam() {
   }
   const it = EXM.items[EXM.i], ex = it.ex, last = EXM.i === EXM.items.length - 1;
   if (ex.page !== 'lim') document.body.dataset.topic = ex.page; else delete document.body.dataset.topic;
-  P.innerHTML = `<div class="card topic fade"><header><p class="meta">Exercici ${EXM.i + 1} de ${EXM.items.length} · ${PAGES[ex.page]} · ${LV[ex.lvl]}</p><p class="ask">${md(askTxt(ex))}</p><div class="stmt">${texHTML(ex.q, true)}</div><div class="hrow"><span></span>${scrBtn()}</div></header>
-    <div class="body">${ex.steps.slice(0, it.shown || 0).map((s, k) => `<div class="step done"><p class="h">Pas ${k + 1} de ${ex.steps.length}</p><p>${md(s.p)}</p><p class="got rev">Resultat: ${md(revealTex(s.a))}</p></div>`).join('')}<p class="pr">${md(finPrompt(ex))}</p><div class="ans"><div class="mfrow"><math-field id="mf-e" class="mf" default-mode="math" smart-fence math-virtual-keyboard-policy="manual"></math-field>${kbtns()}</div>${keypad()}${showHelp ? helpBox(true) : ''}</div>${(it.shown || 0) < ex.steps.length ? `<div class="tools"><button class="nextb" data-enext="1" title="Mostra el pas següent ja resolt">Pas següent <small>(resta ${frac1(ex.steps.length + 1)} del valor d'aquest exercici)</small></button></div>` : ''}</div>${scratchHTML(ex)}
+  P.innerHTML = `<div class="card topic fade"><header><p class="meta">Exercici ${EXM.i + 1} de ${EXM.items.length} · ${PAGES[ex.page]} · ${LV[ex.lvl]}</p><p class="ask">${md(askTxt(ex))}</p><div class="stmt">${texHTML(ex.q, true)}</div></header>
+    <div class="body">${ex.steps.slice(0, it.shown || 0).map((s, k) => `<div class="step done"><p class="h">Pas ${k + 1} de ${ex.steps.length}</p><p>${md(s.p)}</p><p class="got rev">Resultat: ${md(revealTex(s.a))}</p></div>`).join('')}<p class="pr">${md(finPrompt(ex))}</p><div class="ans"><div class="mfrow"><math-field id="mf-e" class="mf" default-mode="math" smart-fence math-virtual-keyboard-policy="manual"></math-field>${kbtns()}</div>${keypad()}${showHelp ? helpBox(true) : ''}</div>${(it.shown || 0) < ex.steps.length ? `<div class="tools"><button class="nextb" data-enext="1" title="Mostra el pas següent ja resolt">Pas següent <small>(resta ${frac1(ex.steps.length + 1)} del valor d'aquest exercici)</small></button></div>` : ''}</div>
     <footer class="enavf"><button class="btn ghost" data-emove="-1" ${EXM.i ? '' : 'disabled'}>← Anterior</button><button class="btn" data-emove="1">${last ? 'Desa la resposta' : 'Desa i següent →'}</button></footer></div>`;
   const mf = document.getElementById('mf-e'); mf.mathVirtualKeyboardPolicy = 'manual'; mf.value = it.tex;
   mf.addEventListener('input', () => { it.tex = mf.getValue('latex-expanded') || mf.value; const b = document.querySelector(`[data-eg="${EXM.i}"]`); if (b) b.classList.toggle('done', !!it.tex.trim()); const c = document.getElementById('ecount'); if (c) c.textContent = `${EXM.items.filter(i => i.tex.trim()).length} de ${EXM.items.length} contestades`; });
   mf.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); moveExam(1); } }, { capture: true });
-  wireScratch(P, ex); setTimeout(() => mf.focus(), 30);
+  setTimeout(() => mf.focus(), 30);
 }
 function moveExam(d) { saveCur(); const j = EXM.i + d; if (j >= 0 && j < EXM.items.length) EXM.i = j; renderExamAll(); }
 $('#ex').addEventListener('click', e => {
@@ -652,7 +627,6 @@ $('#ex').addEventListener('click', e => {
   if (D.emove) moveExam(+D.emove);
   if (D.kp) { saveCur(); st.kp = !st.kp; save(); renderExam(); }
   if (D.hlp) { saveCur(); showHelp = !showHelp; renderExam(); }
-  if (D.scrt) { saveCur(); st.scr = !st.scr; save(); renderExam(); }
   if (D.eagain) { EXM = null; startExam(); }
   if (D.enew) { EXM = null; renderExamAll(); }
 });
@@ -667,7 +641,6 @@ document.addEventListener('keydown', e => {
   if (!e.altKey || st.page === 'th' || st.page === 'ex' || st.page === 'home') return;
   if (e.code === 'KeyN') { e.preventDefault(); if (st.page === 'own') { const f = document.getElementById('of-f'); if (f) f.focus(); return; } newEx(st.page); refresh(); }
   if (e.code === 'KeyP') { e.preventDefault(); st.mode = { directe: 'seg', seg: 'pas', pas: 'directe' }[st.mode] || 'directe'; save(); renderEx(); }
-  if (e.code === 'KeyE') { e.preventDefault(); st.scr = !st.scr; save(); renderEx(); }
   if (e.code === 'KeyT') { e.preventDefault(); st.th = !st.th; save(); layout(); renderTheory(); }
   if (e.code === 'KeyL') { e.preventDefault(); st.side = !st.side; save(); layout(); renderSide(); }
 });
