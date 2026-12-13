@@ -437,7 +437,7 @@ function renderTheoryPage() {
         <div class="txt">${md(C.intro)}</div><div class="figbox"></div>
         <aside class="conn"><span class="bt">Connexions</span>${md(C.conn)}</aside><aside class="hist"><span class="bt">Una mica d'història</span>${md(C.hist)}</aside>
         ${quizHTML(C.quiz, 'ch-' + p)}</section>
-      ${list.map((T, i) => `<section class="tsec" id="${secId(T.id)}" data-ty="${T.id}"><div class="sh"><h3>${p === 'cx' ? (i + 1) + '. ' : ''}${md(T.name)} ${pauTag(T)}</h3><button class="btn ghost" data-prac="${T.id}">Practica aquest tipus →</button></div><p class="lead2">${md(T.desc)}</p><div class="tb"><p class="cap">Carregant…</p></div></section>`).join('')}
+      ${list.map((T, i) => `<section class="tsec" id="${secId(T.id)}" data-ty="${T.id}"><div class="sh"><h3>${p === 'cx' ? (i + 1) + '. ' : ''}${md(T.name)} ${pauTag(T)}</h3><button class="btn ghost" data-prac="${T.id}">Practica aquest tipus →</button></div><p class="lead2">${md(T.desc)}</p><div class="tsb"><p class="cap">Carregant…</p></div></section>`).join('')}
       <nav class="pn">${k > 0 ? `<button data-thsel2="ch-${MATH[k - 1]}">← ${G.CH[MATH[k - 1]].title}</button>` : '<span></span>'}${k < MATH.length - 1 ? `<button data-thsel2="ch-${MATH[k + 1]}">${G.CH[MATH[k + 1]].title} →</button>` : '<span></span>'}</nav></article>`;
     G.FIG.chapter(P.querySelector(`#${secId('ch-' + p)} .figbox`), p);
     if (thObs) thObs.disconnect();
@@ -447,7 +447,7 @@ function renderTheoryPage() {
 }
 function fillSection(sec) {
   if (sec.dataset.f) return; sec.dataset.f = 1;
-  const T = typeById(sec.dataset.ty), tb = sec.querySelector('.tb'), th = G.THEORY[T.id] || { idea: '', dem: [] };
+  const T = typeById(sec.dataset.ty), tb = sec.querySelector('.tsb'), th = G.THEORY[T.id] || { idea: '', dem: [] };
   const exs = [1, 2, 3].map(l => makeEx(T, l));
   tb.innerHTML = `<div class="idea">${md(th.idea)}</div><div class="figbox"></div>
     ${th.dem.length ? `<details class="deep"><summary>Aprofundeix: demostració pas a pas</summary><div class="dpb"><ol class="dsteps">${th.dem.map(d => `<li>${md(d)}</li>`).join('')}</ol></div></details>` : ''}
